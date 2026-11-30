@@ -116,6 +116,18 @@ def hitches_per_state(markers: Iterable[tuple[float, Mapping[str, Any]]]) -> dic
     return out
 
 
+def ica_at(ica: dict | None, cut: list[dict], decision_ms: int) -> dict | None:
+    """The ICA model as live had it at a decision (D-F6-341): before the switch to option (2) it still held. The
+    switch is an LSL time (live.py); an epoch maps it to session ms, as research.py does. No epoch on the session
+    clock: no mapping, the model as it ended. Live learns of a switch 1-2 s later (EDGE_S and its write), so a decision
+    that close after it can differ from live (//review)."""
+    switched = (ica or {}).get("switched_to_nosound_at")
+    anchor = next((e for e in cut if e.get("lsl_start") is not None and e.get("start_ms") is not None), None)
+    if switched is None or anchor is None or decision_ms >= anchor["start_ms"] + (switched - anchor["lsl_start"]) * 1000:
+        return ica
+    return {k: v for k, v in ica.items() if k not in ("switched_to_nosound_at", "switch_reason")}
+
+
 def xdf_source(path: str, montage: dict, grid_origin: float | None = None, rule: str = "current"):
     """eeg_source for replay() from an XDF: epochs as live.py cuts them, the reference as live writes it.
     grid_origin: eeg_sessions.grid_origin_lsl, the live grid (D-F6-200 (1)); None = the XDF's first stamp."""
@@ -137,7 +149,9 @@ def xdf_source(path: str, montage: dict, grid_origin: float | None = None, rule:
     if buf.ica is not None:
         info["ica"] = {k: buf.ica.get(k) for k in ("identified", "reason", "component", "corr", "top_channel", "channels",
                                                    "fit_s", "switched_to_nosound_at", "switch_reason")}
-    return (lambda first_start_ms, decision_ms: window.evaluate(cut, first_start_ms, decision_ms, ref, sounds)), info
+    return (lambda first_start_ms, decision_ms: window.evaluate(
+        cut, first_start_ms, decision_ms, ref, sounds,
+        window.density_applies(rule, ica_at(buf.ica, cut, decision_ms)))), info
 
 
 def replay(events: Iterable[Mapping[str, Any]], version: str | None = None,
