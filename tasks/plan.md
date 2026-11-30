@@ -1,6 +1,6 @@
 # Plan de desarrollo · regla de sonidos densos sin efecto con la ICA identificada (D-F6-341)
 
-**Alineado hasta D-F6-341 y su precisión de las 20:08.** Escrito el lun 30 nov a las 20:20; rehecho a las 20:35 con la precisión. **Aprobado con respuestas (D-F6-343), 30 nov.**
+**Alineado hasta D-F6-341 y su precisión de las 20:08.** Escrito el lun 30 nov a las 20:20; rehecho a las 20:35 con la precisión. **Aprobado con respuestas (D-F6-343), 30 nov. Integrado el 30 nov a las 20:38 (`6d1a65d`, D-F6-347): `pg_dump` `…_2035_pre_dense_rule.dump`, pytest en el contenedor 590 pasan y 4 se saltan, Vitest 179, backend recreado. `backend/scripts/dense_compare.py` rehace el análisis con las dos reglas.**
 
 **Cuándo:** el cambio y los datos para EEG, esta noche. **La integración, solo después de que EEG valide los datos** y antes de las 12:30 del mar 1 (P02 V2, multimodal, a las 13:00), nunca con una sesión en curso: esta noche, el mar 1 antes de las 9:30, o entre el export de P04 y las 12:30. Si EEG no ha validado a las 12:30, P02 corre con la regla actual (D-F6-341 (3) y precisión de las 20:08).
 
@@ -123,11 +123,12 @@ La opción A del estado de LabRecorder y `autorun` (D-F6-338 (4)) va en otra noc
 
 ## Casillas
 
-- [ ] T0 · commit `docs(tasks)` del plan; `git status` limpio
-- [ ] T1 · tests en rojo: `density_applies` (5 casos), lectura en vivo (3 estados de la ICA), `replay` con cambio a mitad
-- [ ] T1 · `window.density_applies`; `_eeg_source` lee `ica`; `xdf_source` la usa; tests en verde; pytest completo
-- [ ] T2 · `dense_compare.py`; siete sesiones con la regla actual y con la nueva; CSV por sesión, `resumen.md` y README en `Claude outputs/eeg_export_30nov_replay_dense/`
-- [ ] T2 · comprobado en las tres multimodales: 60/60 con EEG, 0 acciones distintas, 2 VETO de P07 V2 sin efecto; si no, aviso y no se integra
-- [ ] Parada 1 · //review; datos a EEG; **EEG valida** y «OK integrar» de Sebas
-- [ ] T3 · sin sesión, `pg_dump`, unión, pytest en el contenedor, backend reiniciado y comprobado, `replay` de P07 V2 en el contenedor, `git status` limpio, `graphify update .`
-- [ ] Parada 2 · borrador, frase para el registro de P02 V2 y lista de cambios de la spec
+- [x] T0 · commit `docs(tasks)` del plan; `git status` limpio
+- [x] T1 · tests en rojo: `density_applies` (5 casos), lectura en vivo (3 estados de la ICA), `replay` con cambio a mitad
+- [x] T1 · `window.density_applies`; `_eeg_source` lee `ica`; `xdf_source` la usa; tests en verde; pytest completo
+- [x] T2 · `dense_compare.py`; siete sesiones con la regla actual y con la nueva; CSV por sesión, `resumen.md` y README en `Claude outputs/eeg_export_30nov_replay_dense/`
+- [x] T2 · comprobado en las tres multimodales: 60/60 con EEG, 0 acciones distintas, 2 VETO de P07 V2 sin efecto; si no, aviso y no se integra
+- [x] Parada 1 · //review; datos a EEG; **EEG valida** y «OK integrar» de Sebas
+- [x] T3 · sin sesión, `pg_dump`, unión, pytest en el contenedor, backend reiniciado y comprobado, `replay` de P07 V2 en el contenedor, `git status` limpio, `graphify update .`
+- [x] Parada 2 · borrador y frase para el registro de P02 V2
+- [ ] Lista de cambios de la spec para PM (D-F6-147 (2) y D-F6-317 (4) solo con el respaldo (2))
