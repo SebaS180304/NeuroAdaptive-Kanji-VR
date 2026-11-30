@@ -129,6 +129,31 @@ async def test_with_rule_ica_the_window_carries_the_sound_density(client, pretes
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("ica, applies", [
+    (None, True),                                                                # live.py has not fitted it yet
+    ({"identified": False, "reason": "corr with Fp1 0.40 < 0.7"}, True),         # fallback (2) for the session
+    ({"identified": True, "corr": 0.9, "component": 4}, False),                  # option (3) holding
+    ({"identified": True, "corr": 0.9, "switched_to_nosound_at": 512.3, "switch_reason": "F3 out after S6"}, True),
+])
+async def test_the_dense_rule_is_off_only_while_the_stored_ica_holds(client, pretested, monkeypatch, ica, applies) -> None:
+    """D-F6-341: the decision reads eeg_sessions.ica, what live.py wrote; the density stays in the window as data."""
+    from app.eeg import live
+
+    sid = await _session_with_epochs(client, pretested, [90_000, 92_500])
+    async with AsyncSessionLocal() as db:
+        if ica is None:
+            await db.execute(text("UPDATE eeg_sessions SET ica = NULL WHERE session_id = :s"), {"s": sid})
+        else:
+            await live.save_ica(db, sid, ica)
+        await db.commit()
+    _rule(monkeypatch, "ica")
+    w = (await _eeg_source(sid, 100_000))("S7-006", 95_000, 100_000)
+    assert "sounds_per_s" in w and "dense" in w and w["dense_applies"] is applies
+    _rule(monkeypatch, "nosound")   # option (2) by switch: the rule applies whatever the ICA says
+    assert (await _eeg_source(sid, 100_000))("S7-006", 95_000, 100_000)["dense_applies"] is True
+
+
+@pytest.mark.asyncio
 async def test_fill_from_xdf_with_rule_ica_reuses_the_model_live_stored(client, pretested, monkeypatch) -> None:
     from app.eeg import epochs, ica, live, lsl_reader
     from app.eeg.baseline import DEFAULT_MONTAGE

@@ -67,3 +67,16 @@ def test_hitches_over_100_ms_per_state() -> None:
                (3.0, {"event": "FRAME_HITCH", "duration_ms": 120.0, "state": "S4_EEG_BASELINE"}),
                (4.0, {"event": "STATE_ENTERED", "state": "S8_IMMEDIATE_ASSESSMENT"})]
     assert replay.hitches_per_state(markers) == {"S7_EXPERIMENTAL_RETRIEVAL": (1, 150.0), "S4_EEG_BASELINE": (1, 120.0)}
+
+
+def test_the_ica_model_a_decision_saw_stops_holding_at_the_switch() -> None:
+    """D-F6-341: replay gives each window the ICA as live had it at that decision (the switch is an LSL time)."""
+    from app.adaptation.replay import ica_at
+
+    cut = [{"lsl_start": 97.5, "start_ms": None}, {"lsl_start": 100.0, "start_ms": 1_000}]   # the 1st: no clock yet
+    held = {"identified": True, "corr": 0.9}
+    assert ica_at(held, cut, 50_000) == held and ica_at(None, cut, 50_000) is None
+    switched = {**held, "switched_to_nosound_at": 110.0, "switch_reason": "F3 out after S6"}   # = 11 000 ms
+    assert ica_at(switched, cut, 10_999) == held          # decided before the switch: the ICA still held
+    assert ica_at(switched, cut, 11_000) == switched      # from the switch on: fallback (2)
+    assert ica_at(switched, cut[:1], 10_000) == switched  # no epoch on the session clock: the careful side

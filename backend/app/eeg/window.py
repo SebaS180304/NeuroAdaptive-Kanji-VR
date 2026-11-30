@@ -42,11 +42,21 @@ def _z(eps: list[dict], name: str, ref: dict) -> float | None:
     return statistics.fmean((math.log(v) - stats["mean"]) / stats["sd"] for v in values)
 
 
+def density_applies(rule: str, ica: dict | None) -> bool:
+    """D-F6-341: the dense-sounds rule (D-F6-147 (2)) is in force only with the fallback (2): rule "nosound", or rule
+    "ica" while the ICA does not hold (not identified, not fitted yet, or dropped after S6). ica: live.py's model
+    (eeg_sessions.ica), the same test as Buffer.effective_rule."""
+    if rule != "ica":
+        return rule == "nosound"
+    return not (ica and ica.get("identified") and ica.get("switched_to_nosound_at") is None)
+
+
 def evaluate(eps: list[dict], first_start_ms: int, decision_ms: int, ref: dict,
-             sounds: tuple[list[int], float | None] | None = None) -> dict:
+             sounds: tuple[list[int], float | None] | None = None, dense_applies: bool = True) -> dict:
     """eps: the session's epochs; first_start_ms: start of the window's 1st trial; decision_ms: answer of its 3rd.
-    sounds: epochs.sound_density() for option (2) (D-F6-147 (2)): the window's onsets per second and whether that is
-    >= DENSE x S6's; None (the current rule) adds nothing."""
+    sounds: epochs.sound_density() for options (2) and (3) (D-F6-147 (2)): the window's onsets per second and whether
+    that is >= DENSE x S6's; None (the current rule) adds nothing. dense_applies: density_applies(); False keeps the
+    density as data only (D-F6-341, D-F6-343 (1)(a))."""
     lo = min(first_start_ms, decision_ms - MIN_SPAN_MS)
     inside = [e for e in eps if e["start_ms"] is not None and lo <= e["start_ms"] + CENTRE_MS <= decision_ms
               and e["end_ms"] <= decision_ms - ARRIVAL_MARGIN_MS]
@@ -62,5 +72,5 @@ def evaluate(eps: list[dict], first_start_ms: int, decision_ms: int, ref: dict,
     if sounds is not None:
         onsets, d6 = sounds
         per_s = sum(lo <= t < decision_ms for t in onsets) / ((decision_ms - lo) / 1000)
-        out.update(sounds_per_s=per_s, dense=d6 is not None and per_s >= DENSE * d6)
+        out.update(sounds_per_s=per_s, dense=d6 is not None and per_s >= DENSE * d6, dense_applies=dense_applies)
     return out
