@@ -555,6 +555,23 @@ export interface components {
             /** Trend */
             trend: components["schemas"]["ProfileTrendPoint"][];
         };
+        /**
+         * LiveAutorun
+         * @description Option A of D-F6-338 (4): read from the newest autorun log. The page writes the words.
+         */
+        LiveAutorun: {
+            /** Recorder */
+            recorder: ("RECORDING" | "STOPPED" | "MANUAL") | null;
+            /**
+             * Autorun
+             * @enum {string}
+             */
+            autorun: "WAITING_FOR_PLAY" | "RUNNING" | "CLOSING" | "ENDED";
+            /** Exit Code */
+            exit_code: number | null;
+            /** Not Closing */
+            not_closing: boolean;
+        };
         /** LiveCurrent */
         LiveCurrent: {
             /** Session Id */
@@ -658,23 +675,6 @@ export interface components {
             /** Signal Quality */
             signal_quality: Record<string, unknown> | null;
             autorun?: components["schemas"]["LiveAutorun"] | null;
-        };
-        /**
-         * LiveAutorun
-         * @description Option A of D-F6-338 (4): read from the newest autorun log. The page writes the words.
-         */
-        LiveAutorun: {
-            /** Recorder */
-            recorder: ("RECORDING" | "STOPPED" | "MANUAL") | null;
-            /**
-             * Autorun
-             * @enum {string}
-             */
-            autorun: "WAITING_FOR_PLAY" | "RUNNING" | "CLOSING" | "ENDED";
-            /** Exit Code */
-            exit_code: number | null;
-            /** Not Closing */
-            not_closing: boolean;
         };
         /** LiveSync */
         LiveSync: {
