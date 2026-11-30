@@ -279,3 +279,39 @@ async def test_traces_give_the_bins_after_since_the_now_values_taps_and_stages(c
 @pytest.mark.asyncio
 async def test_traces_of_an_unknown_session_are_404(client, tr_on):
     assert (await client.get("/research/sessions/00000000-0000-0000-0000-000000000000/live/traces")).status_code == 404
+
+
+# ---------- option A of D-F6-338 (4): the LabRecorder and autorun lines, behind MONITOR_AUTORUN_STATUS ----------
+
+@pytest.mark.asyncio
+async def test_with_the_autorun_switch_off_the_snapshot_says_nothing_of_autorun(client, live_session, tmp_path, monkeypatch):
+    from app.eeg import autorun_status
+
+    monkeypatch.setattr(autorun_status, "LOG_DIR", tmp_path)
+    (tmp_path / "autorun-20261130-000000.log").write_text(f"session {live_session}\nRECORDING (automatic): x\n", encoding="utf-8")
+    assert (await client.get(f"/research/sessions/{live_session}/live")).json()["autorun"] is None
+
+
+@pytest.mark.asyncio
+async def test_with_the_autorun_switch_on_the_snapshot_reads_the_newest_log(client, live_session, tmp_path, monkeypatch):
+    from app.config import get_settings
+    from app.eeg import autorun_status
+
+    monkeypatch.setattr(get_settings(), "monitor_autorun_status", True)
+    monkeypatch.setattr(autorun_status, "LOG_DIR", tmp_path)
+    url = f"/research/sessions/{live_session}/live"
+    assert (await client.get(url)).json()["autorun"] is None                       # no log: the page keeps its dash
+    log = tmp_path / "autorun-20261130-000000.log"
+    log.write_text(f"session {live_session}\nRECORDING (automatic): x\n", encoding="utf-8")
+    assert (await client.get(url)).json()["autorun"] == {"recorder": "RECORDING", "autorun": "RUNNING", "exit_code": None,
+                                                          "not_closing": False}
+    # COMPLETED 40 s ago and autorun has not stopped the recorder: the warning of 30 Nov, 18:26
+    await _exec("UPDATE experiment_sessions SET status = 'COMPLETED', completed_at = now() - interval '40 seconds' "
+                "WHERE id = :s", s=live_session)
+    assert (await client.get(url)).json()["autorun"]["not_closing"] is True
+    log.write_text(log.read_text(encoding="utf-8") + "recording stopped (LabRecorderCLI exit 0)\nautorun ended · exit code 0\n",
+                   encoding="utf-8")
+    assert (await client.get(url)).json()["autorun"] == {"recorder": "STOPPED", "autorun": "ENDED", "exit_code": 0,
+                                                          "not_closing": False}
+    (tmp_path / "autorun-20261130-999999.log").write_text("session 99999999-0000-0000-0000-000000000000\n", encoding="utf-8")
+    assert (await client.get(url)).json()["autorun"] is None                       # the newest log is another session's

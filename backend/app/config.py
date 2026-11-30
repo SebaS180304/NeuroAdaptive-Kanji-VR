@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     # eeg_trace_bins (last 30 s only). EEG_MONITOR_TRACES=true in backend/.env, between sessions, then
     # `docker compose up -d backend`. Display only: it never changes the epoch cut or any rule.
     eeg_monitor_traces: bool = False
+    # Option A of D-F6-338 (4): the monitor's LabRecorder and autorun lines, read by the backend from the newest
+    # logs/autorun-*.log. MONITOR_AUTORUN_STATUS=true in backend/.env, between sessions, then `up -d backend`.
+    # Display only: it reads a file autorun already writes and touches nothing that records.
+    monitor_autorun_status: bool = False
 
     # WebSocket timeout: uvicorn's --ws-ping-timeout in docker-compose.yml and the Dockerfile.
 

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db.session import get_db
+from app.eeg import autorun_status
 from app.schemas.research import (
     DataQuality, LearnerProfile, LiveCurrent, LiveSnapshot, LiveTraces, ResearchAdaptation, ResearchParticipant, ResearchParticipantDetail, ResearchSession, ResearchSessionDetail, ResearchTrial, SessionPlan,
     SessionTimeline,
@@ -682,6 +683,9 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
             "not_counted_reason")},
         # M1b: live.py's per-channel figures when EEG_MONITOR_LIVE is on; null otherwise (the page says it waits)
         "signal_quality": None if not eeg or eeg["monitor"] is None else {**eeg["monitor"], "age_s": eeg["monitor_age_s"]},
+        "autorun": (autorun_status.read(autorun_status.LOG_DIR, str(session_id), top["completed_at"],
+                                        datetime.now().astimezone())
+                    if get_settings().monitor_autorun_status else None),
     }
 
 
