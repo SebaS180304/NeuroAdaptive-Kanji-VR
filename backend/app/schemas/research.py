@@ -505,6 +505,14 @@ class LiveSystem(BaseModel):
     not_counted_reason: str | None
 
 
+class LiveAutorun(BaseModel):
+    """Option A of D-F6-338 (4): read from the newest autorun log. The page writes the words."""
+    recorder: Literal["RECORDING", "STOPPED", "MANUAL"] | None
+    autorun: Literal["WAITING_FOR_PLAY", "RUNNING", "CLOSING", "ENDED"]
+    exit_code: int | None
+    not_closing: bool               # COMPLETED for over 30 s and autorun has not stopped the recorder
+
+
 class LiveSnapshot(BaseModel):
     generated_at: datetime
     session: LiveTop
@@ -514,6 +522,7 @@ class LiveSnapshot(BaseModel):
     events: list[LiveEvent]
     system: LiveSystem | None
     signal_quality: dict | None     # M1b: live.py's per-channel figures, null until then
+    autorun: LiveAutorun | None = None  # null with MONITOR_AUTORUN_STATUS off, or when the newest log is not this session's
 
 
 class LiveTraceBin(BaseModel):

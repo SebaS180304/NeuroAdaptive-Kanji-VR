@@ -91,6 +91,42 @@ describe('V1.13 live session monitor (M1c)', () => {
     expect(cols).toEqual([['Signal quality', 'System'], ['Live indices', 'Adaptation decisions'], ['Sync', 'Channel traces, 8 channels, last 20 seconds', 'Events']])
   })
 
+  it('System: LabRecorder and autorun stay "—" without their switch, and read the status in the log with it (D-F6-338 (4))', async () => {
+    const at = (autorun: object | null) => {
+      mockApi({ [`GET /api/research/sessions/${SID}/live`]: () => json(snapshot({ autorun })) })
+      return renderApp(`/monitor/${SID}`)
+    }
+    const rows = async () => {
+      const sys = await screen.findByRole('region', { name: 'System' })
+      await within(sys).findByText('P3 4.9, Pz 3.6, P4 4.0. Passes (≥ 1.2)')
+      const row = (k: string) => within(sys).getByText(k).closest('div')!.textContent!.replace(k, '')
+      return [row('LabRecorder'), row('autorun')]
+    }
+
+    let view = at(null)                                   // the switch off, or the newest log is another session's
+    expect(await rows()).toEqual(['—', '—'])
+    view.unmount()
+
+    view = at({ recorder: 'RECORDING', autorun: 'RUNNING', exit_code: null, not_closing: false })
+    expect(await rows()).toEqual(['Recording', 'Running'])
+    view.unmount()
+
+    view = at({ recorder: null, autorun: 'WAITING_FOR_PLAY', exit_code: null, not_closing: false })
+    expect(await rows()).toEqual(['—', 'Waiting for Play'])
+    view.unmount()
+
+    view = at({ recorder: 'RECORDING', autorun: 'CLOSING', exit_code: null, not_closing: true })   // 30 Nov, 18:26
+    expect(await rows()).toEqual(['Recording', 'autorun not closing: check its window'])
+    view.unmount()
+
+    view = at({ recorder: 'STOPPED', autorun: 'ENDED', exit_code: 0, not_closing: false })
+    expect(await rows()).toEqual(['Stopped', 'Ended, exit code 0'])
+    view.unmount()
+
+    at({ recorder: 'MANUAL', autorun: 'ENDED', exit_code: 1, not_closing: false })
+    expect(await rows()).toEqual(['Manual', 'Ended, exit code 1'])
+  })
+
   it('says Not counted without a band, and Reference after S6 before the first decision', async () => {
     const s = snapshot({ indices: { reference: null, last: null, windows: { counted: 0, with_eeg: 0 }, trace: [] } })
     mockApi({ [`GET /api/research/sessions/${SID}/live`]: () => json(s) })

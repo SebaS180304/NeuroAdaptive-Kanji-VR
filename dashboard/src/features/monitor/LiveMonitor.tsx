@@ -325,13 +325,25 @@ function Sync({ s }: { s: Snapshot['sync'] }) {
   )
 }
 
-function System({ s }: { s: Snapshot['system'] }) {
+// Option A of D-F6-338 (4), behind MONITOR_AUTORUN_STATUS: what autorun wrote in its log. TODO(UI/UX): final texts.
+const RECORDER = { RECORDING: 'Recording', STOPPED: 'Stopped', MANUAL: 'Manual' } as const
+const AUTORUN = { WAITING_FOR_PLAY: 'Waiting for Play', RUNNING: 'Running', CLOSING: 'Closing', ENDED: 'Ended' } as const
+
+function System({ s, a }: { s: Snapshot['system']; a?: Snapshot['autorun'] }) {
   const alpha = s?.alpha_ratio as Record<string, number> | null | undefined
+  const failed = a?.autorun === 'ENDED' && a.exit_code !== 0
   return (
     <Section title="System" updated={s ? `Updated ${ago(0)}` : undefined}>
       <dl className="m-0">
-        <Row k="LabRecorder">—</Row>
-        <Row k="autorun">—</Row>
+        <Row k="LabRecorder">{a?.recorder ? (
+          <span className="inline-flex items-center gap-2">
+            <Dot kind={a.recorder === 'RECORDING' ? 'ok' : 'none'} />{RECORDER[a.recorder]}</span>) : '—'}</Row>
+        <Row k="autorun">{!a ? '—' : a.not_closing ? (
+          <span className="inline-flex items-center gap-2"><Dot kind="warn" />autorun not closing: check its window</span>
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <Dot kind={failed ? 'warn' : a.autorun === 'RUNNING' ? 'ok' : 'none'} />
+            {AUTORUN[a.autorun]}{a.autorun === 'ENDED' && a.exit_code != null ? `, exit code ${a.exit_code}` : ''}</span>)}</Row>
         <Row k="live.py">{s?.heartbeat_age_s == null ? '—' : (
           <span className="inline-flex items-center gap-2"><Dot kind={s.heartbeat_age_s > STALE_S ? 'warn' : 'ok'} />
             Heartbeat {ago(s.heartbeat_age_s)}</span>)}</Row>
@@ -393,7 +405,7 @@ function Monitor({ sessionId, pinned }: { sessionId: string; pinned: boolean }) 
       <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(0,5fr)] gap-6 p-6">
         <div className="flex min-h-0 flex-col gap-6">
           <SignalQuality q={data.signal_quality as Quality | null} heartbeat={heartbeat} />
-          <System s={data.system} />
+          <System s={data.system} a={data.autorun} />
         </div>
         <div className="flex min-h-0 flex-col gap-6">
           <LiveIndices i={data.indices} heartbeat={heartbeat} stage={data.session.stage} decisions={data.decisions} now={elapsed} />
