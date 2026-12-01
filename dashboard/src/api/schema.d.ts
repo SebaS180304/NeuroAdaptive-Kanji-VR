@@ -566,7 +566,7 @@ export interface components {
              * Autorun
              * @enum {string}
              */
-            autorun: "WAITING_FOR_PLAY" | "RUNNING" | "CLOSING" | "ENDED";
+            autorun: "WAITING_FOR_PLAY" | "RUNNING" | "CLOSING" | "ENDED" | "NO_LOG";
             /** Exit Code */
             exit_code: number | null;
             /** Not Closing */

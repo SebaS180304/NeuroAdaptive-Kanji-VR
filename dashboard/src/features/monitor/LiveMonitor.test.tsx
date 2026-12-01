@@ -103,12 +103,19 @@ describe('V1.13 live session monitor (M1c)', () => {
       return [row('LabRecorder'), row('autorun')]
     }
 
-    let view = at(null)                                   // the switch off, or the newest log is another session's
+    let view = at(null)                                   // the switch off
     expect(await rows()).toEqual(['—', '—'])
+    view.unmount()
+
+    view = at({ recorder: null, autorun: 'NO_LOG', exit_code: null, not_closing: false })   // on, no log of this session (§9, D-F6-361)
+    expect(await rows()).toEqual(['No log', 'No log'])
+    expect(screen.getAllByText('No log')[0]).toHaveAttribute('title', expect.stringContaining('There is no autorun log for this session.'))
     view.unmount()
 
     view = at({ recorder: 'RECORDING', autorun: 'RUNNING', exit_code: null, not_closing: false })
     expect(await rows()).toEqual(['Recording', 'Running'])
+    expect(screen.getByText('Recording')).toHaveAttribute('title', expect.stringContaining('not whether LabRecorder is still running'))
+    expect(screen.queryByRole('status', { name: 'Warning: autorun not closing, check its window' })).not.toBeInTheDocument()
     view.unmount()
 
     view = at({ recorder: null, autorun: 'WAITING_FOR_PLAY', exit_code: null, not_closing: false })
@@ -116,15 +123,21 @@ describe('V1.13 live session monitor (M1c)', () => {
     view.unmount()
 
     view = at({ recorder: 'RECORDING', autorun: 'CLOSING', exit_code: null, not_closing: true })   // 30 Nov, 18:26
-    expect(await rows()).toEqual(['Recording', 'autorun not closing: check its window'])
+    expect(await rows()).toEqual(['Recording', 'Closing'])   // §9.3: the warning is in the notice strip, not in the row
+    const warning = screen.getByRole('status', { name: 'Warning: autorun not closing, check its window' })
+    expect(warning).toHaveTextContent('autorun not closing: check its window')
+    expect(warning).toHaveTextContent(/The session ended .+ s ago and recording has not stopped\. Look at the autorun window without clicking inside it\./)
     view.unmount()
 
     view = at({ recorder: 'STOPPED', autorun: 'ENDED', exit_code: 0, not_closing: false })
     expect(await rows()).toEqual(['Stopped', 'Ended, exit code 0'])
+    expect(screen.getByText('Ended, exit code 0')).toHaveAttribute('title', 'autorun finished normally.')
     view.unmount()
 
     at({ recorder: 'MANUAL', autorun: 'ENDED', exit_code: 1, not_closing: false })
     expect(await rows()).toEqual(['Manual', 'Ended, exit code 1'])
+    expect(screen.getByText('Ended, exit code 1')).toHaveAttribute('title', expect.stringContaining('ended with an error'))
+    expect(screen.getByText('Manual')).toHaveAttribute('title', expect.stringContaining('autorun lost the recorder during the session'))
   })
 
   it('says Not counted without a band, and Reference after S6 before the first decision', async () => {

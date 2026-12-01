@@ -69,10 +69,10 @@ function Dot({ kind }: { kind: 'ok' | 'warn' | 'error' | 'none' }) {
   return <span aria-hidden className={`inline-block size-2.5 shrink-0 ${shape} ${color}`} />
 }
 
-function Row({ k, children }: { k: string; children: ReactNode }) {
+function Row({ k, children, mono = false }: { k: string; children: ReactNode; mono?: boolean }) {
   return (
     <div className="grid grid-cols-[160px_1fr] gap-x-4 py-1">
-      <dt className="type-body text-(--color-text-muted)">{k}</dt>
+      <dt className={`type-body text-(--color-text-muted) ${mono ? 'font-mono' : ''}`}>{k}</dt>
       <dd className="type-body m-0">{children}</dd>
     </div>
   )
@@ -373,9 +373,23 @@ function Sync({ s }: { s: Snapshot['sync'] }) {
   )
 }
 
-// Option A of D-F6-338 (4), behind MONITOR_AUTORUN_STATUS: what autorun wrote in its log. TODO(UI/UX): final texts.
-const RECORDER = { RECORDING: 'Recording', STOPPED: 'Stopped', MANUAL: 'Manual' } as const
-const AUTORUN = { WAITING_FOR_PLAY: 'Waiting for Play', RUNNING: 'Running', CLOSING: 'Closing', ENDED: 'Ended' } as const
+// Option A of D-F6-338 (4), behind MONITOR_AUTORUN_STATUS: what autorun wrote in its log.
+// Words and helps: Contenido_UI_Monitor_Indices.md §9 (D-F6-361). The log says what started and stopped, not what is alive.
+const RECORDER = {
+  RECORDING: ['Recording', 'autorun started the recording. This comes from the autorun log: it shows that recording started, not whether LabRecorder is still running.'],
+  STOPPED: ['Stopped', 'autorun is no longer recording. If the session is still running, check the autorun window without clicking inside it. LabRecorder finishes writing the XDF file after it stops.'],
+  MANUAL: ['Manual', "The recording is not under autorun's control: it was started from the LabRecorder window, or autorun lost the recorder during the session. Check that LabRecorder is still recording, and stop it by hand at the end."],
+} as const
+const AUTORUN = {
+  WAITING_FOR_PLAY: ['Waiting for Play', 'autorun is running and waiting for the session to start in Unity.'],
+  RUNNING: ['Running', 'The session is in progress. autorun is recording and running the live EEG process.'],
+  CLOSING: ['Closing', 'The session reached S9. autorun is stopping the recording and closing.'],
+  ENDED: ['Ended', ''],
+  NO_LOG: ['No log', ''],
+} as const
+const NO_LOG = 'There is no autorun log for this session. autorun may not have started yet, or it is running for another session.'
+const ENDED_OK = 'autorun finished normally.'
+const ENDED_ERROR = 'autorun ended with an error. Check its window without clicking inside it, and tell development.'
 
 function System({ s, a, sync }: { s: Snapshot['system']; a?: Snapshot['autorun']; sync?: Snapshot['sync'] }) {
   const alpha = s?.alpha_ratio as Record<string, number> | null | undefined
@@ -384,15 +398,15 @@ function System({ s, a, sync }: { s: Snapshot['system']; a?: Snapshot['autorun']
   return (
     <Section title="System" updated={s ? `Updated ${ago(0)}` : undefined}>
       <dl className="m-0">
-        <Row k="LabRecorder">{a?.recorder ? (
-          <span className="inline-flex items-center gap-2">
-            <Dot kind={a.recorder === 'RECORDING' ? 'ok' : 'none'} />{RECORDER[a.recorder]}</span>) : '—'}</Row>
-        <Row k="autorun">{!a ? '—' : a.not_closing ? (
-          <span className="inline-flex items-center gap-2"><Dot kind="warn" />autorun not closing: check its window</span>
-        ) : (
-          <span className="inline-flex items-center gap-2">
-            <Dot kind={failed ? 'warn' : a.autorun === 'RUNNING' ? 'ok' : 'none'} />
-            {AUTORUN[a.autorun]}{a.autorun === 'ENDED' && a.exit_code != null ? `, exit code ${a.exit_code}` : ''}</span>)}</Row>
+        <Row k="LabRecorder">{!a ? '—' : a.recorder ? (
+          <span title={RECORDER[a.recorder][1]} className="inline-flex items-center gap-2">
+            <Dot kind={a.recorder === 'RECORDING' ? 'ok' : 'none'} />{RECORDER[a.recorder][0]}</span>
+        ) : a.autorun === 'NO_LOG' ? <span title={NO_LOG}>No log</span> : '—'}</Row>
+        <Row k="autorun" mono={!!a}>{!a ? '—' : (
+          <span title={a.autorun === 'NO_LOG' ? NO_LOG : a.autorun === 'ENDED' ? (failed ? ENDED_ERROR : ENDED_OK) : AUTORUN[a.autorun][1]}
+            className="inline-flex items-center gap-2">
+            {a.autorun !== 'NO_LOG' && <Dot kind={failed || a.not_closing ? 'warn' : a.autorun === 'RUNNING' ? 'ok' : 'none'} />}
+            {AUTORUN[a.autorun][0]}{a.autorun === 'ENDED' && a.exit_code != null ? `, exit code ${a.exit_code}` : ''}</span>)}</Row>
         <Row k="live.py">{s?.heartbeat_age_s == null ? '—' : (
           <span className="inline-flex items-center gap-2"><Dot kind={s.heartbeat_age_s > STALE_S ? 'warn' : 'ok'} />
             Heartbeat {ago(s.heartbeat_age_s)}</span>)}</Row>
@@ -410,6 +424,23 @@ function System({ s, a, sync }: { s: Snapshot['system']; a?: Snapshot['autorun']
         </>}
       </dl>
     </Section>
+  )
+}
+
+/** §9.3: the session is COMPLETED for over 30 s and autorun has not stopped the recorder. In the notice strip, as the
+ *  other session notices; it leaves by itself. No sound, no blinking. */
+function NotClosing({ s, at }: { s: Snapshot['session']; at: string }) {
+  const ago = s.completed_at ? Math.max(0, Math.round((new Date(at).getTime() - new Date(s.completed_at).getTime()) / 1000)) : null
+  return (
+    <div role="status" aria-label="Warning: autorun not closing, check its window"
+      className="type-body flex shrink-0 items-center gap-3 border-b border-(--color-border) bg-(--color-surface) px-6 py-2.5">
+      <Dot kind="warn" />
+      <strong><span className="font-mono">autorun</span> not closing: check its window</strong>
+      <span className="text-(--color-text-muted)">
+        The session ended {ago ?? '—'} s ago and recording has not stopped. Look at the <span className="font-mono">autorun</span> window
+        without clicking inside it.
+      </span>
+    </div>
   )
 }
 
@@ -462,6 +493,7 @@ function Monitor({ sessionId, pinned }: { sessionId: string; pinned: boolean }) 
           Read only. Nothing on this screen changes the session.
         </p>
       )}
+      {data.autorun?.not_closing && <NotClosing s={data.session} at={data.generated_at} />}
       <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(0,5fr)] gap-6 p-6">
         <div className="flex min-h-0 flex-col gap-6">
           <SignalQuality q={data.signal_quality as Quality | null} heartbeat={heartbeat} tr={tr} />
