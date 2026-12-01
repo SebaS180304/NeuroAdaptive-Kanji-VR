@@ -514,9 +514,13 @@ SELECT sync_offset_ms, sync_detail, reference, alpha_ratio, alpha_passed, not_co
 FROM eeg_sessions WHERE session_id = :s""")
 
 _LIVE_DECISIONS = text("""
-SELECT trial_id, trial_sequence, decided_elapsed_ms, learner_state, action, dimension, from_level, to_level, esl, lal,
-       reason_code, eeg_counted, eeg_ei_z, eeg_theta_z, eeg_effect
-FROM adaptation_decisions WHERE session_id = :s ORDER BY trial_sequence DESC, decided_elapsed_ms DESC""")
+SELECT d.trial_id, d.trial_sequence, d.decided_elapsed_ms, d.learner_state, d.action, d.dimension, d.from_level,
+       d.to_level, d.esl, d.lal, d.reason_code, d.eeg_counted, d.eeg_ei_z, d.eeg_theta_z, d.eeg_effect,
+       -- A3 (D-F6-343 (1)(a)): "many task sounds" only when the decision's eeg block says the rule was in force
+       (e.payload -> 'eeg' ->> 'dense')::boolean AS eeg_dense,
+       (e.payload -> 'eeg' ->> 'dense_applies')::boolean AS eeg_dense_applies
+FROM adaptation_decisions d LEFT JOIN session_events e ON e.id = d.source_event_id
+WHERE d.session_id = :s ORDER BY d.trial_sequence DESC, d.decided_elapsed_ms DESC""")
 
 _LIVE_EVENTS = text("""
 SELECT (payload ->> 'session_elapsed_ms')::int AS elapsed_ms, event_type, payload ->> 'trial_id' AS trial_id
@@ -639,6 +643,65 @@ async def _session_trace(db: AsyncSession, session_id: uuid.UUID, eeg: dict | No
     return out
 
 
+_B1_N, _B1_OK, _B1_CHECK, _B1_GAP_MS = 24, 8, 12, 5000   # provisional thresholds of EEG, D-F6-323 (2)
+
+
+def _stage_no(state: str | None) -> int:
+    return int(state[1]) if state and len(state) > 1 and state[1].isdigit() else 0   # block R and no state: before S6
+
+
+def eeg_line(epochs: list[dict], stage: str | None, gap_ms: int | None, fitting: bool) -> dict:
+    """B1 (Contenido_UI_Monitor_Indices.md §8.7): the EEG status line, from the epochs _session_trace already read and
+    the gap live.py writes with its heartbeat. Only POOR counts; grey epochs (S4 eyes closed, S6 while the ICA is
+    fitted) do not. From S6: OK with <= 8 of the last 24 POOR, CHECK with >= 12, in between it keeps its state."""
+    if gap_ms is not None and gap_ms >= _B1_GAP_MS:
+        return {"state": "NO_EEG", "poor": None, "of": None, "gap_s": gap_ms // 1000}
+    seen = [e for e in epochs if not e["grey"] and not (fitting and e["state"] == _S6)]
+    if _stage_no(stage) < 6:
+        if _stage_no(stage) < 4 or not seen:   # S1-S3 (and block R): live.py cuts its first epochs at the end of S3
+            return {"state": "ARRIVING", "poor": None, "of": None, "gap_s": None}
+        last = seen[-_B1_N:]
+        return {"state": "OK_BEFORE_S6", "poor": sum(not e["valid"] for e in last), "of": len(last), "gap_s": None}
+    since = [e for e in seen if _stage_no(e["state"]) >= 6]
+    if len(since) < _B1_N:
+        return {"state": "COUNTING", "poor": None, "of": None, "gap_s": None}
+    state, poor = "OK", 0
+    for k in range(_B1_N, len(since) + 1):   # the hysteresis walks every window since S6
+        poor = sum(not e["valid"] for e in since[k - _B1_N:k])
+        state = "OK" if poor <= _B1_OK else "CHECK" if poor >= _B1_CHECK else state
+    return {"state": state, "poor": poor, "of": _B1_N, "gap_s": None}
+
+
+_WINDOW_EPOCHS = text("""
+SELECT start_ms, end_ms, quality, chunk_clean, engagement_index, theta_fz, alpha_parietal, theta_beta, excluded_channels
+FROM eeg_epochs WHERE session_id = :s AND start_ms IS NOT NULL ORDER BY epoch_index""")
+_WINDOW_EVENTS = text("SELECT event_type, payload FROM session_events WHERE session_id = :s ORDER BY id")
+
+
+async def _reading_windows(db: AsyncSession, session_id: uuid.UUID, reference: dict | None) -> list[dict]:
+    """D-F6-345 (1): the z of each 3-trial S7 window where the EEG does not decide, with the engine's own count
+    (window.evaluate over eeg_epochs and the stored reference, the window start as SessionAdaptationState.feed).
+    A reading only: nothing is written and neither live.py nor the engine sees it."""
+    from app.adaptation.indicators import window_trials
+    from app.adaptation.trials import build_trials
+    from app.eeg import window
+
+    events = [{"event_type": r[0], "payload": r[1]} for r in (await db.execute(_WINDOW_EVENTS, {"s": session_id}))]
+    trials = [t for t in build_trials(events) if t.phase == "S7" and t.answered_ms is not None]
+    epochs = [dict(r) for r in (await db.execute(_WINDOW_EPOCHS, {"s": session_id})).mappings()]
+    ref = reference or {"indices": {}}
+    out = []
+    for n, trial in enumerate(trials):
+        if n < 2:   # the first window closes at the 3rd answer
+            continue
+        first = window_trials(trials, trial.trial_id)[0]
+        got = window.evaluate(epochs, first.started_ms if first.started_ms is not None else first.answered_ms,
+                              trial.answered_ms, ref)
+        out.append({"trial_id": trial.trial_id, "trial_sequence": trial.trial_sequence, "counted": got["counted"],
+                    "ei_z": _r(got["z"].get("engagement_index"), 3), "theta_z": _r(got["z"].get("theta_fz"), 3)})
+    return out
+
+
 @router.get("/sessions/{session_id}/live", response_model=LiveSnapshot)
 async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> dict:
     top = (await db.execute(_LIVE_TOP, {"s": session_id})).mappings().first()
@@ -660,6 +723,16 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
     last = with_eeg[0] if with_eeg else None
     detail = (eeg or {}).get("sync_detail") or {}
     taps = [t for t in detail.get("taps") or [] if t.get("phase") == "S3"]
+    settings = get_settings()
+    session = await _session_trace(db, session_id, eeg) if settings.monitor_live_indices else None
+    layout = None
+    if settings.monitor_layout_tr:   # D-F6-344; B1 needs the epochs of MI and live.py's row
+        layout = {"b1": None if session is None or eeg is None else eeg_line(
+            session["epochs"], top["stage"], eeg["eeg_gap_ms"], session["ica"] is None)}
+        if settings.monitor_indices_no_eeg and session is not None:   # D-F6-345
+            session["decides"] = top["condition"] == "MULTIMODAL_ADAPTIVE"
+            if not session["decides"] and _stage_no(top["stage"]) >= 7:
+                session["windows"] = await _reading_windows(db, session_id, (eeg or {}).get("reference"))
     return {
         "generated_at": datetime.now().astimezone(),
         "session": dict(top),
@@ -675,7 +748,7 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
                 "theta_z": last["eeg_theta_z"], "theta_band": _band(last["eeg_theta_z"], last["eeg_counted"])},
             "windows": {"counted": sum(1 for d in with_eeg if d["eeg_counted"]), "with_eeg": len(with_eeg)},
             "trace": trace,
-            "session": await _session_trace(db, session_id, eeg) if get_settings().monitor_live_indices else None},
+            "session": session},
         "decisions": decisions,
         "events": events,
         "system": None if eeg is None else {k: eeg[k] for k in (
@@ -685,7 +758,8 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
         "signal_quality": None if not eeg or eeg["monitor"] is None else {**eeg["monitor"], "age_s": eeg["monitor_age_s"]},
         "autorun": (autorun_status.read(autorun_status.LOG_DIR, str(session_id), top["completed_at"],
                                         datetime.now().astimezone())
-                    if get_settings().monitor_autorun_status else None),
+                    if settings.monitor_autorun_status else None),
+        "layout": layout,
     }
 
 
