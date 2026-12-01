@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Schemas } from '@/api/client'
+import { Info } from './Info'
 
 // MI: «Live indices for the whole session» (design-handoff/design-system.md, validated D-F6-280; D-F6-277, D-F6-293 (4),
 // D-F6-297 (4)); texts from Contenido_UI_Monitor_Indices.md. One point per live epoch as the backend sends it
@@ -71,7 +72,7 @@ export function referenceChip(slot: string, ref: Snapshot['indices']['reference'
 }
 
 /** The S7 readout beside an index's name: the last decision window's word and z (D-F6-280). */
-export function Readout({ last, k }: { last: Snapshot['indices']['last']; k: Key }) {
+export function Readout({ last, k, notCounted = 'Not counted' }: { last: Snapshot['indices']['last']; k: Key; notCounted?: string }) {
   if (!last) return null
   const counted = last.counted !== false
   const z = k === 'ei' ? last.ei_z : last.theta_z, band = k === 'ei' ? last.ei_band : last.theta_band
@@ -79,7 +80,7 @@ export function Readout({ last, k }: { last: Snapshot['indices']['last']; k: Key
     <span className={`flex items-baseline gap-2 ${counted ? '' : 'text-(--color-text-muted)'}`}>
       <span className="type-caption">After trial {last.trial_id.split('-')[1]?.replace(/^0+/, '')}</span>
       {counted ? <span className="type-body font-semibold">{band === 'Low' ? '▼ ' : band === 'High' ? '▲ ' : '● '}{band}</span>
-        : <span className="type-body">Not counted</span>}
+        : <span className="type-body">{notCounted}</span>}
       <span className="text-[24px] leading-7 font-medium">{z == null ? '—' : (z < 0 ? `−${Math.abs(z).toFixed(1)}` : `+${z.toFixed(1)}`)}</span>
     </span>
   )
@@ -179,10 +180,25 @@ function Strip({ name, k, epochs, xs, decisions, height, line, ended, readout }:
 const AXIS: [string, string][] = [['s13', 'S1–3'], ['S4', 'S4'], ['S5', 'S5'], ['S6', 'S6'], ['S7', 'S7'], ['s89', 'S8–9']]
 const ORDER = AXIS.map(([id]) => id)
 
-export function Legend() {
+const LEGEND_HELP = 'The line shows each epoch. Red: not valid under the active rule. Grey: not used in the indices, because the eyes are closed in S4 or the ICA is being fitted. Grey does not mean not valid.'
+
+/** short: the one-row legend of the layout with traces on (§8.6); points: «Decision point», only where there are any. */
+export function Legend({ short = false, points = true }: { short?: boolean; points?: boolean }) {
   const item = (swatch: ReactNode, text: string) => (
     <span className="type-caption inline-flex items-center gap-2">
       <svg width={16} height={10} aria-hidden>{swatch}</svg>{text}</span>)
+  if (short) {
+    return (
+      <div data-testid="legend" className="mt-1 flex h-5 items-center gap-4">
+        {item(<line x1={0} x2={16} y1={5} y2={5} strokeWidth={1.25} className="stroke-(--color-accent)" />, 'Epochs')}
+        {points && item(<><path d="M1,2h7l-3.5,6z" className="fill-(--color-text)" /><circle cx={12.5} cy={5} r={3} className="fill-(--color-text)" /></>, 'Decision point')}
+        {item(<line x1={0} x2={16} y1={5} y2={5} strokeWidth={1.75} className="stroke-(--color-quality-error)" />, 'Not valid')}
+        {item(<line x1={0} x2={16} y1={5} y2={5} strokeWidth={1.5} className="stroke-(--color-border-strong)" />, 'Not used')}
+        <Info about="the legend" side="right"
+          help={(points ? 'Decision point: the average the engine used for that window. ' : '') + LEGEND_HELP} />
+      </div>
+    )
+  }
   return (
     <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
       {item(<line x1={0} x2={16} y1={5} y2={5} strokeWidth={1.25} className="stroke-(--color-accent)" />, 'Epoch trace, for viewing only')}
