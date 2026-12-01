@@ -90,6 +90,41 @@ def test_read_takes_the_newest_log_and_survives_a_missing_folder(tmp_path: Path)
     assert st.read(tmp_path, SID, None, NOW)["autorun"] == "RUNNING"
 
 
+# ---------- //review of 1 Dec (D-F6-348 (3)): the cases where the lines reassured too much ----------
+
+def test_a_recorder_lost_mid_session_says_manual_and_never_not_closing() -> None:
+    lost = (HEAD + "RECORDING STOPPED at 07:12 (LabRecorderCLI exit 1, see logs/x.txt)\n"
+            "  its part is kept as C:/somewhere/x_partial.xdf\n"
+            "  MANUAL: in LabRecorder press Update, tick AURA and UnityMarkers, Start, now\n")
+    assert st.parse(lost, SID, None, NOW)["recorder"] == "MANUAL"
+    done = lost + "session COMPLETED (S9). Now Stop in LabRecorder.\n"
+    got = st.parse(done, SID, NOW - timedelta(seconds=120), NOW)
+    assert (got["recorder"], got["autorun"], got["not_closing"]) == ("MANUAL", "CLOSING", False)
+
+
+def test_autorun_ended_without_the_stop_line_does_not_say_recording() -> None:   # Ctrl+C or a crash: finally stops it
+    got = st.parse(HEAD + "Traceback (most recent call last):\nautorun ended · exit code 1\n", SID, None, NOW)
+    assert got == {"recorder": "STOPPED", "autorun": "ENDED", "exit_code": 1, "not_closing": False}
+
+
+def test_autorun_dead_before_play_is_not_waiting() -> None:   # 12 Nov: the database refused the connection
+    text = "log: x\nwaiting for a new session (Play in Unity)...\nTraceback (most recent call last):\nautorun ended · exit code 1\n"
+    assert st.parse(text, SID, None, NOW) == {"recorder": None, "autorun": "ENDED", "exit_code": 1, "not_closing": False}
+
+
+def test_a_second_autorun_waiting_does_not_hide_the_running_session(tmp_path: Path) -> None:
+    (tmp_path / "autorun-20261201-170101.log").write_text(HEAD, encoding="utf-8")
+    (tmp_path / "autorun-20261201-170336.log").write_text("log: x\nwaiting for a new session (Play in Unity)...\n", encoding="utf-8")
+    assert st.read(tmp_path, SID, None, NOW)["autorun"] == "RUNNING"
+    assert st.read(tmp_path, "99999999-0000-0000-0000-000000000000", None, NOW) is None   # still another session's
+
+
+def test_read_never_raises(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / "autorun-20261201-170101.log").write_text(HEAD, encoding="utf-8")
+    monkeypatch.setattr(st, "parse", lambda *a: 1 / 0)
+    assert st.read(tmp_path, SID, None, NOW) is None
+
+
 REAL = sorted(Path("logs").glob("autorun-20261130-*.log"))
 
 
