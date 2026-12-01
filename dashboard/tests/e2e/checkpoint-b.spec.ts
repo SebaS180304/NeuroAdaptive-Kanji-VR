@@ -20,6 +20,7 @@ function psql(sql: string): string[][] {
 // sessions assembled from placeholders and are not corrected.
 const SEGMENTS_CUT = '2026-10-20 00:00+09'
 
+// A row with no substitute is a flagged kanji (the reserve ran out, routes/pretest.py): the original stays.
 test('a substituted participant sees the substitute in every block, never the original', () => {
   const rows = psql(`SELECT s.id, k.original_kanji_id, k.substitute_kanji_id,
       count(*) FILTER (WHERE t.kanji_id = k.substitute_kanji_id),
@@ -29,6 +30,7 @@ test('a substituted participant sees the substitute in every block, never the or
     JOIN experiment_sessions s ON s.participant_id = k.participant_id AND s.assigned_kanji_set::text = k.set_name::text
       AND s.created_at > p.pretest_completed_at
     JOIN trials t ON t.session_id = s.id AND t.block_state <> 'S2_VR_TUTORIAL'
+    WHERE k.substitute_kanji_id IS NOT NULL
     GROUP BY 1, 2, 3`)
   expect(rows.length, 'no session of a substituted participant has trials yet').toBeGreaterThan(0)
   for (const [session, original, substitute, withSubstitute, withOriginal] of rows) {
