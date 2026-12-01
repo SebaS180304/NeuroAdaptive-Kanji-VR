@@ -26,9 +26,9 @@ const WINDOW_MS = 20_000, GUTTER = 36
 const SCALE: Record<Key, [number, number]> = { ei: [-3.0, 0.0], theta: [-3.5, -0.5] }   // EEG's fixed ln scale, D-F6-309 (4) (b)
 const HEIGHT: Record<Key, number> = { ei: 76, theta: 64 }
 const NAME: Record<Key, string> = { ei: 'Engagement Index', theta: 'Theta (Fz)' }
-const REF: Record<string, string> = {   // §2: every stage outside S7 is raw, in ln
-  s13: 'Raw, no reference yet', S4: 'Raw, S4 baseline', S5: 'Raw, no decisions yet', S6: 'Building reference (S6)',
-  s89: 'Raw, no decisions after S7',
+const REF: Record<string, string> = {   // §2: every stage outside S7 is the index in ln, no reference (D-F6-325: «Index», not «Raw»)
+  s13: 'Index, no reference yet', S4: 'Index, S4 baseline', S5: 'Index, no decisions yet', S6: 'Building reference (S6)',
+  s89: 'Index, no decisions after S7',
 }
 const minus = (v: number, digits = 1) => (v < 0 ? `−${Math.abs(v).toFixed(digits)}` : v.toFixed(digits))
 const pad = (n: number) => String(n).padStart(2, '0')

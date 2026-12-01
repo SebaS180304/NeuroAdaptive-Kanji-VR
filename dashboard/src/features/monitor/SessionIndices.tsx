@@ -61,7 +61,7 @@ function epochX(epochs: Epoch[]): Map<number, number> {
 }
 
 const REF_CHIP: Record<string, [string, string | null, boolean]> = {   // [chip, second line, solid]
-  s13: ['Raw, no reference yet', null, false], S4: ['Raw, S4 baseline', null, false],
+  s13: ['Index, no reference yet', null, false], S4: ['Index, S4 baseline', null, false],
   S5: ['z vs S4 eyes open (provisional)', 'No decisions yet', false], S6: ['Building reference (S6)', null, false],
 }
 export function referenceChip(slot: string, ref: Snapshot['indices']['reference'], ica: SessionTrace['ica']): [string, string | null, boolean] {
