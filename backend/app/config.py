@@ -62,6 +62,14 @@ class Settings(BaseSettings):
     # logs/autorun-*.log. MONITOR_AUTORUN_STATUS=true in backend/.env, between sessions, then `up -d backend`.
     # Display only: it reads a file autorun already writes and touches nothing that records.
     monitor_autorun_status: bool = False
+    # D-F6-344: the monitor's layout with traces on (Sync inside System, B1 and B2 over Live indices, the count
+    # under the axis). MONITOR_LAYOUT_TR=true in backend/.env, between sessions, then `up -d backend`. Display only:
+    # B1 is read from eeg_epochs and eeg_sessions. Needs MONITOR_LIVE_INDICES and MONITOR_INDICES_WINDOW on.
+    monitor_layout_tr: bool = False
+    # D-F6-345: in BEHAVIOR_ADAPTIVE and STATIC the monitor shows the indices as a reading only, with the z of each
+    # 3-trial window computed read-only by the API (window.evaluate). MONITOR_INDICES_NO_EEG=true in backend/.env,
+    # between sessions, then `up -d backend`. Needs MONITOR_LAYOUT_TR on. It never reaches live.py or the engine.
+    monitor_indices_no_eeg: bool = False
 
     # WebSocket timeout: uvicorn's --ws-ping-timeout in docker-compose.yml and the Dockerfile.
 

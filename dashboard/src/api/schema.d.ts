@@ -611,6 +611,10 @@ export interface components {
             eeg_theta_z: number | null;
             /** Eeg Effect */
             eeg_effect: string | null;
+            /** Eeg Dense */
+            eeg_dense?: boolean | null;
+            /** Eeg Dense Applies */
+            eeg_dense_applies?: boolean | null;
         };
         /** LiveEvent */
         LiveEvent: {
@@ -675,6 +679,8 @@ export interface components {
             /** Signal Quality */
             signal_quality: Record<string, unknown> | null;
             autorun?: components["schemas"]["LiveAutorun"] | null;
+            /** Layout */
+            layout?: Record<string, unknown> | null;
         };
         /** LiveSync */
         LiveSync: {

@@ -486,6 +486,8 @@ class LiveDecision(BaseModel):
     eeg_ei_z: float | None
     eeg_theta_z: float | None
     eeg_effect: str | None
+    eeg_dense: bool | None = None           # the decision's eeg block: a window with many task sounds (D-F6-147 (2))
+    eeg_dense_applies: bool | None = None   # ... and whether the dense rule was in force for it (D-F6-341)
 
 
 class LiveEvent(BaseModel):
@@ -523,6 +525,7 @@ class LiveSnapshot(BaseModel):
     system: LiveSystem | None
     signal_quality: dict | None     # M1b: live.py's per-channel figures, null until then
     autorun: LiveAutorun | None = None  # null with MONITOR_AUTORUN_STATUS off, or when the newest log is not this session's
+    layout: dict | None = None      # D-F6-344: {"b1": the EEG status line}; null with MONITOR_LAYOUT_TR off
 
 
 class LiveTraceBin(BaseModel):

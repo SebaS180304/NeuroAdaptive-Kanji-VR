@@ -8,10 +8,12 @@ const SID = 'aaaaaaaa-0000-4000-8000-000000000001'
 const ST = ['S1_WELCOME_ORIENTATION', 'S2_VR_TUTORIAL', 'S3_SYSTEM_VALIDATION', 'S4_EEG_BASELINE', 'S5_STANDARDIZED_LEARNING',
   'S6_GUIDED_PRACTICE_CALIBRATION', 'S7_EXPERIMENTAL_RETRIEVAL', 'S8_IMMEDIATE_ASSESSMENT', 'S9_SESSION_SUMMARY']
 const MS = [0, 40_000, 130_000, 185_000, 308_000, 514_000, 637_000, 740_000, 805_000]
-const STAGE = { S5: [4, 318_000], S7: [6, 699_000], S8: [7, 752_000] } as const
+const STAGE = { S3: [2, 150_000], S5: [4, 318_000], S6: [5, 560_000], S7: [6, 699_000], S8: [7, 752_000] } as const
+// D-F6-344: `layout` as MONITOR_LAYOUT_TR sends it; D-F6-345: a condition where the EEG does not decide
+type Tr = { condition?: 'BEHAVIOR_ADAPTIVE' | 'STATIC'; tracesOff?: boolean }
 const FIXED = ['Signal quality', 'System', 'Live indices', 'Sync', 'Channel traces, 8 channels, last 20 seconds']
 
-function snapshot(stage: keyof typeof STAGE) {
+function snapshot(stage: keyof typeof STAGE, tr?: Tr) {
   const [k, now] = STAGE[stage]
   let seed = 7
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
@@ -31,21 +33,26 @@ function snapshot(stage: keyof typeof STAGE) {
       from_level: n === 5 ? 'MEDIUM' : null, to_level: n === 5 ? 'LOW' : null, esl: 'MEDIUM', lal: n >= 5 ? 'LOW' : 'MEDIUM',
       reason_code: 'STABLE', eeg_counted: n % 4 !== 0, eeg_ei_z: (rnd() - 0.5) * 2.4, eeg_theta_z: (rnd() - 0.5) * 2, eeg_effect: 'NEUTRAL' })
   }
+  const reading = tr?.condition ? { decides: false, windows: decisions.map((d) => ({ trial_id: d.trial_id, trial_sequence: d.trial_sequence,
+    counted: true, ei_z: d.eeg_ei_z, theta_z: d.eeg_theta_z })) } : tr ? { decides: true } : {}
+  const shown = tr?.condition === 'STATIC' ? [] : tr?.condition
+    ? decisions.map((d) => ({ ...d, eeg_counted: null, eeg_ei_z: null, eeg_theta_z: null, eeg_effect: null })) : decisions
   return {
+    ...(tr ? { layout: { b1: k < 3 ? { state: 'ARRIVING', poor: null, of: null, gap_s: null } : { state: k < 5 ? 'OK_BEFORE_S6' : 'OK', poor: 2, of: 24, gap_s: null } } } : {}),
     generated_at: new Date().toISOString(),
-    session: { session_id: SID, external_code: 'DEMO01', condition: 'MULTIMODAL_ADAPTIVE', set: 'C', visit: 1, status: 'IN_PROGRESS',
+    session: { session_id: SID, external_code: 'DEMO01', condition: tr?.condition ?? 'MULTIMODAL_ADAPTIVE', set: 'C', visit: 1, status: 'IN_PROGRESS',
       stage: ST[k], stage_entered_ms: MS[k], elapsed_ms: now },
     sync: { clear_taps: 5, taps: 5, offset_ms: 21.2, robust_spread_ms: 14.0 },
     indices: { reference: { source: 'S6', fallback: false, n_epochs: 49 },
-      last: k === 6 ? { trial_id: 'S7-011', counted: true, ei_z: -0.6, ei_band: 'Normal', theta_z: 0.4, theta_band: 'Normal' } : null,
+      last: k === 6 && !tr?.condition ? { trial_id: 'S7-011', counted: true, ei_z: -0.6, ei_band: 'Normal', theta_z: 0.4, theta_band: 'Normal' } : null,
       windows: { counted: 8, with_eeg: 9 }, trace: [],
       session: { view: 'window', stages: ST.map((state, j) => ({ state, ms: MS[j]! })).filter((x) => x.ms <= now),
         eyes_closed_ms: [245_000, 290_000],
         // the longest ICA line, to see it cut at 1440 (D-F6-328 (2) (a))
         ica: { identified: false, corr: 0.55, reason: null, switched_to_nosound_at: null, switch_reason: null,
           at_ms: MS[5]! + 1_000, switch_ms: null, switch_channel: null },
-        epochs } },
-    decisions: [...decisions].reverse(),
+        epochs, ...reading } },
+    decisions: [...shown].reverse(),
     events: Array.from({ length: 30 }, (_, j) => ({ elapsed_ms: now - j * 3_000, event_type: j % 3 ? 'ANSWER_SELECTED' : 'TRIAL_STARTED',
       trial_id: null, flag: null })),
     system: { heartbeat_age_s: 1.1, eeg_gap_ms: 80, bad_channel: null, bad_channel_from_ms: null,
@@ -65,15 +72,18 @@ function traces(now: number) {
     now: { t_ms: now, taps: [], rms_uv: Array(8).fill(15), age_s: 0.1 }, stages: [], excluded: null }
 }
 
-async function open(page: Page, stage: keyof typeof STAGE, w: number, h: number) {
+async function open(page: Page, stage: keyof typeof STAGE, w: number, h: number, tr?: Tr) {
   await page.setViewportSize({ width: w, height: h })
-  const snap = snapshot(stage)
-  await page.route('**/api/research/sessions/*/live/traces*', (r) => r.fulfill({ json: traces(snap.session.elapsed_ms) }))
+  const snap = snapshot(stage, tr)
+  await page.route('**/api/research/sessions/*/live/traces*', (r) => r.fulfill({ json: tr?.tracesOff
+    ? { ...traces(snap.session.elapsed_ms), on: false, reason: 'Channel traces are off (EEG_MONITOR_TRACES)', bins: [], now: null }
+    : traces(snap.session.elapsed_ms) }))
   await page.route('**/api/research/sessions/*/live?*', (r) => r.fulfill({ json: snap }))
   await page.route('**/api/research/sessions/*/live', (r) => r.fulfill({ json: snap }))
   await page.route('**/api/research/live/current', (r) => r.fulfill({ json: { session_id: SID, external_code: 'DEMO01' } }))
   await page.goto(`/monitor/${SID}`)
-  await page.getByText('Updates with each epoch, every 2.5 s.').waitFor()
+  await (tr ? page.getByTestId('b2') : page.getByText('Updates with each epoch, every 2.5 s.')).waitFor()
+  if (stage === 'S3') return   // before S4 there is no strip yet, only «Indices from the end of S3»
   // the strips are drawn at the measured width (ResizeObserver): wait until the first strip spans its panel
   await expect.poll(async () => {
     const panel = await page.getByRole('region', { name: 'Live indices', exact: true }).boundingBox()
@@ -134,3 +144,77 @@ test('12:15 points 3-4: "Trial 11" shows at 1440, and no axis or tick uses a hyp
     }
   }
 })
+
+// ---------- D-F6-344 and D-F6-345: the layout with traces on, as MONITOR_LAYOUT_TR and MONITOR_INDICES_NO_EEG send it ----------
+const noScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)
+
+/** Event lines whose whole box is inside the Events panel (the list is cut by the panel, not scrolled). */
+async function eventLines(page: Page) {
+  const panel = await box(page, 'Events')
+  let n = 0
+  for (const li of await page.getByRole('region', { name: 'Events' }).getByRole('listitem').all()) {
+    const b = await li.boundingBox()
+    if (b && b.y + b.height <= panel.y + panel.height - 1) n++
+  }
+  return n
+}
+
+for (const [w, h] of [[1440, 900], [1920, 1080]] as const) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`D-F6-344 at ${w} x ${h}, ${scheme}: no Sync panel, Events has its lines, nothing scrolls, Live indices ends on one pixel`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      const bottoms: number[] = []
+      for (const stage of ['S3', 'S5', 'S6', 'S7', 'S8'] as const) {
+        await open(page, stage, w, h, {})
+        expect(await noScroll(page), `${stage} scroll`).toBe(true)
+        await expect(page.getByRole('region', { name: 'Sync', exact: true })).toHaveCount(0)
+        expect(await eventLines(page), `${stage} event lines`).toBeGreaterThanOrEqual(9)
+        const b = await box(page, 'Live indices')
+        if (stage !== 'S3') bottoms.push(Math.round(b.y + b.height))
+        for (const id of ['b1', 'b2', 'a4', 'legend']) {   // one line each: nothing wraps
+          expect((await page.getByTestId(id).boundingBox())!.height, `${stage} ${id}`).toBeLessThanOrEqual(21)
+        }
+        await capture(page, `TR_${stage}_${w}x${h}_${scheme}.png`)
+      }
+      expect(new Set(bottoms).size, `bottoms ${bottoms.join(', ')}`).toBe(1)
+    })
+  }
+}
+
+test('D-F6-344: the i opens with the mouse and with the keyboard, and the layout holds with the traces off', async ({ page }) => {
+  await open(page, 'S7', 1440, 900, {})
+  const i = page.getByRole('button', { name: 'About Last 5 s' })
+  const help = page.getByRole('tooltip').filter({ hasText: 'Share of samples over 100 µV' })
+  await expect(help).toBeHidden()
+  await i.hover()
+  await expect(help).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(help).toBeHidden()
+  await i.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(help).toBeVisible()
+  await open(page, 'S7', 1440, 900, { tracesOff: true })
+  expect(await noScroll(page)).toBe(true)
+  await capture(page, 'TR_S7_1440x900_light_traces_off.png')
+})
+
+for (const condition of ['BEHAVIOR_ADAPTIVE', 'STATIC'] as const) {
+  test(`D-F6-345 ${condition}: S7 as a reading only, the fixed line outside S7 too, nothing scrolls`, async ({ page }) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      for (const [w, h] of [[1440, 900], [1920, 1080]] as const) {
+        for (const stage of ['S5', 'S7'] as const) {
+          await open(page, stage, w, h, { condition })
+          expect(await noScroll(page), `${stage} ${w} scroll`).toBe(true)
+          await expect(page.getByTestId('b2')).toHaveText(/The EEG does not decide in this condition\. It is only recorded\./)
+          await capture(page, `NoEEG_${condition === 'STATIC' ? 'static' : 'behavior'}${stage}_${w}x${h}_${scheme}.png`)
+        }
+        const indices = page.getByRole('region', { name: 'Live indices', exact: true })
+        await expect(indices.locator('[data-zone], [data-point]')).toHaveCount(0)
+        await expect(indices.locator('[data-zero]')).toHaveCount(2)
+        await expect(indices.locator('[data-reading]').first()).toHaveText(/^After trial \d+: z [−+]\d\.\d$/)
+      }
+    }
+  })
+}
