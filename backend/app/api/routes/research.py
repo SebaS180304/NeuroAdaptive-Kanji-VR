@@ -653,21 +653,27 @@ def _stage_no(state: str | None) -> int:
     return int(digits) if digits.isdigit() else 0   # block R and no state: before S6
 
 
-def eeg_line(epochs: list[dict], stage: str | None, gap_ms: int | None, fitting: bool) -> dict:
-    """B1 (Contenido_UI_Monitor_Indices.md §8.7): the EEG status line, from the epochs _session_trace already read and
-    the gap live.py writes with its heartbeat. Only POOR counts; grey epochs (S4 eyes closed, S6 while the ICA is
-    fitted) do not. From S6: OK with <= 8 of the last 24 POOR, CHECK with >= 12, in between it keeps its state."""
+def eeg_line(epochs: list[dict], stage: str | None, gap_ms: int | None, beat_s: float | None = 0.0) -> dict:
+    """B1 (Contenido_UI_Monitor_Indices.md §8.7, with the texts of D-F6-361): the EEG status line, from the epochs
+    _session_trace already read and what live.py writes with its heartbeat (the gap since the last sample; beat_s is
+    the heartbeat's age). Only POOR counts; grey epochs (S4 eyes closed) do not. From S6: OK with <= 8 of the last 24
+    POOR, CHECK with >= 12, in between it keeps its state; with fewer than 24 it gives the real count (COUNTING)."""
+    silent = beat_s is None or beat_s > _B1_GAP_MS / 1000   # live.py's figures freeze with its last heartbeat
+    if silent and _stage_no(stage) >= 9:
+        return {"state": "ENDED", "poor": None, "of": None, "gap_s": None}   # live.py stops at S9, as it must
     if gap_ms is not None and gap_ms >= _B1_GAP_MS:
         return {"state": "NO_EEG", "poor": None, "of": None, "gap_s": gap_ms // 1000}
-    seen = [e for e in epochs if not e["grey"] and not (fitting and e["state"] == _S6)]
+    if silent:
+        return {"state": "NO_LIVE", "poor": None, "of": None, "gap_s": None if beat_s is None else int(beat_s)}
+    seen = [e for e in epochs if not e["grey"]]
     if _stage_no(stage) < 6:
         if _stage_no(stage) < 4 or not seen:   # S1-S3 (and block R): live.py cuts its first epochs at the end of S3
             return {"state": "ARRIVING", "poor": None, "of": None, "gap_s": None}
         last = seen[-_B1_N:]
         return {"state": "OK_BEFORE_S6", "poor": sum(not e["valid"] for e in last), "of": len(last), "gap_s": None}
     since = [e for e in seen if _stage_no(e["state"]) >= 6]
-    if len(since) < _B1_N:
-        return {"state": "COUNTING", "poor": None, "of": None, "gap_s": None}
+    if len(since) < _B1_N:   # the thresholds need 24 epochs; until then the real count since S6 started
+        return {"state": "COUNTING", "poor": sum(not e["valid"] for e in since), "of": len(since), "gap_s": None}
     state, poor = "OK", 0
     for k in range(_B1_N, len(since) + 1):   # the hysteresis walks every window since S6
         poor = sum(not e["valid"] for e in since[k - _B1_N:k])
@@ -733,10 +739,9 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
     if settings.monitor_layout_tr and session is not None and session.get("view") == "window":
         layout = {"b1": None}
         try:   # display only: a failure here must never cost the snapshot the page polls every second
-            # B1 speaks for the signal only while live.py's heartbeat is fresh: its gap freezes when live.py stops
-            beat = None if eeg is None else eeg["heartbeat_age_s"]
-            if beat is not None and beat <= _B1_GAP_MS / 1000 and eeg["eeg_gap_ms"] is not None:
-                layout["b1"] = eeg_line(session["epochs"], top["stage"], eeg["eeg_gap_ms"], session["ica"] is None)
+            # blank until live.py's first heartbeat; after that a silent live.py has its own line (D-F6-361)
+            if eeg is not None and eeg["heartbeat_age_s"] is not None:
+                layout["b1"] = eeg_line(session["epochs"], top["stage"], eeg["eeg_gap_ms"], eeg["heartbeat_age_s"])
             if settings.monitor_indices_no_eeg:   # D-F6-345
                 session["decides"] = top["condition"] == "MULTIMODAL_ADAPTIVE"
                 if not session["decides"] and _stage_no(top["stage"]) == 7:   # the page reads it in S7 only
@@ -766,8 +771,10 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
             "not_counted_reason")},
         # M1b: live.py's per-channel figures when EEG_MONITOR_LIVE is on; null otherwise (the page says it waits)
         "signal_quality": None if not eeg or eeg["monitor"] is None else {**eeg["monitor"], "age_s": eeg["monitor_age_s"]},
-        "autorun": (autorun_status.read(autorun_status.LOG_DIR, str(session_id), top["completed_at"],
-                                        datetime.now().astimezone())
+        # §9 (D-F6-361): null only with the switch off; on and without a log of this session it says NO_LOG
+        "autorun": ((autorun_status.read(autorun_status.LOG_DIR, str(session_id), top["completed_at"],
+                                         datetime.now().astimezone())
+                     or {"recorder": None, "autorun": "NO_LOG", "exit_code": None, "not_closing": False})
                     if settings.monitor_autorun_status else None),
         "layout": layout,
     }

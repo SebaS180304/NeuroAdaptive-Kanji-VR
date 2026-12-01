@@ -11,7 +11,7 @@ type Snapshot = Schemas['LiveSnapshot']
 type Decision = Schemas['LiveDecision']
 export type WindowEpoch = Epoch & { end_ms: number; ln_ei: number | null; ln_theta: number | null }
 /** B1 (§8.7), computed by the backend (research.eeg_line); the page writes the words. */
-export type B1 = { state: 'ARRIVING' | 'OK_BEFORE_S6' | 'OK' | 'CHECK' | 'COUNTING' | 'NO_EEG'
+export type B1 = { state: 'ARRIVING' | 'OK_BEFORE_S6' | 'OK' | 'CHECK' | 'COUNTING' | 'NO_EEG' | 'NO_LIVE' | 'ENDED'
   poor: number | null; of: number | null; gap_s: number | null }
 /** D-F6-345 (1): the z of a 3-trial window where the EEG does not decide, a reading only. */
 export type ReadingWindow = { trial_id: string; trial_sequence: number | null; counted: boolean; ei_z: number | null; theta_z: number | null }
@@ -42,11 +42,15 @@ export function b1Words(b: B1): { warn: boolean; word: string; detail: string } 
   const n = `${b.poor} of ${b.of} epochs not valid in the last minute.`
   switch (b.state) {
     case 'ARRIVING': return { warn: false, word: 'EEG arriving', detail: 'Epochs start at the end of S3.' }
-    case 'OK_BEFORE_S6': return { warn: false, word: 'EEG OK', detail: `${n} Red is common before S6.` }
+    case 'OK_BEFORE_S6': return { warn: false, word: 'EEG OK',   // D-F6-361: with fewer than 24 epochs, the real number
+      detail: `${(b.of ?? 0) < 24 ? `${b.poor} of ${b.of} epochs not valid so far.` : n} Red is common before S6.` }
     case 'OK': return { warn: false, word: 'EEG OK', detail: n }
     case 'CHECK': return { warn: true, word: 'Check the signal', detail: `${n} See Signal quality and the traces.` }
-    case 'COUNTING': return { warn: false, word: 'EEG OK', detail: 'Counting from S6.' }
+    case 'COUNTING': return { warn: false, word: 'EEG OK', detail: `${b.poor} of ${b.of} epochs not valid since S6 started.` }
     case 'NO_EEG': return { warn: true, word: `No EEG for ${b.gap_s} s`, detail: 'No samples from AURA. Check the AURA software and LSL Stream Out.' }
+    case 'NO_LIVE': return { warn: true, word: `No live update for ${b.gap_s} s`,
+      detail: `The live EEG process has not reported for ${b.gap_s} s, so the indices are paused. Check the autorun window without clicking inside it.` }
+    case 'ENDED': return { warn: false, word: 'Live EEG ended', detail: 'The live EEG process stops at S9. This is expected.' }
   }
 }
 const B2: Record<string, string> = {
@@ -172,8 +176,8 @@ function S7Strip({ k, epochs, s7, now, width, kind, decisions, switchLine, reado
           {[-1, 1].map((g) => <line key={g} x1={0} x2={width} y1={y(g)} y2={y(g)} strokeWidth={1} className="stroke-(--color-border)" />)}
         </>}
         {zone && !reading && k === 'ei' && (
-          <text data-zone-label x={width - 3} y={y(1) + 10} textAnchor="end" strokeWidth={3}
-            className="fill-(--color-text-muted) stroke-(--color-explain-bg) text-[9px] [paint-order:stroke]">
+          <text data-zone-label x={3} y={y(1) + 13} strokeWidth={3}   // left: the oldest trials, away from Now (Diseño web, D-F6-361)
+            className="fill-(--color-text-muted) stroke-(--color-surface) text-[12px] [paint-order:stroke]">
             <title>{zone}</title>Normal range for this person</text>
         )}
         {k === 'ei' && !reading && <>

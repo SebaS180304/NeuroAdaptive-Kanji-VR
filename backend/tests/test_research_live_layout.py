@@ -24,43 +24,51 @@ def run(n_poor, n=24, state=S6):
 
 
 def test_b1_before_the_first_epochs_only_says_that_eeg_arrives():
-    assert eeg_line([], "S2_VR_TUTORIAL", 0, True)["state"] == "ARRIVING"
-    assert eeg_line([], "SR_BLOCK_R", None, True)["state"] == "ARRIVING"   # block R sits before S3
+    assert eeg_line([], "S2_VR_TUTORIAL", 0)["state"] == "ARRIVING"
+    assert eeg_line([], "SR_BLOCK_R", None)["state"] == "ARRIVING"   # block R sits before S3
 
 
 def test_b1_before_s6_is_ok_even_when_every_epoch_is_red():
-    got = eeg_line(run(24, state=S4), S5, 0, True)
+    got = eeg_line(run(24, state=S4), S5, 0)
     assert got == {"state": "OK_BEFORE_S6", "poor": 24, "of": 24, "gap_s": None}
 
 
 def test_b1_grey_epochs_do_not_count():
     eyes_closed = [ep(S4, valid=False, grey=True)] * 10
-    assert eeg_line(eyes_closed + run(3, n=6, state=S4), S4, 0, True)["poor"] == 3
-    # S6 while the ICA is fitted: its epochs are grey on the page, so B1 is still counting
-    assert eeg_line(run(24), S6, 0, True)["state"] == "COUNTING"
+    assert eeg_line(eyes_closed + run(3, n=6, state=S4), S4, 0) == {"state": "OK_BEFORE_S6", "poor": 3, "of": 6, "gap_s": None}
 
 
-def test_b1_counts_from_s6_until_it_has_24_epochs():
-    assert eeg_line(run(24, state=S5) + run(0, n=23), S6, 0, False)["state"] == "COUNTING"
+def test_b1_gives_the_real_count_since_s6_until_it_has_24_epochs():   # D-F6-361: it rises even if the ICA never comes
+    got = eeg_line(run(24, state=S5) + run(5, n=23), S6, 0)
+    assert got == {"state": "COUNTING", "poor": 5, "of": 23, "gap_s": None}
+    assert eeg_line(run(24, state=S5), S6, 0) == {"state": "COUNTING", "poor": 0, "of": 0, "gap_s": None}
+
+
+def test_b1_a_silent_live_py_has_its_own_line_and_from_s9_it_has_ended():   # D-F6-361
+    assert eeg_line(run(0), S7, 80, 9.6) == {"state": "NO_LIVE", "poor": None, "of": None, "gap_s": 9}
+    assert eeg_line(run(0), S7, 80, 5.0)["state"] == "OK"
+    assert eeg_line(run(0), S7, 7400, 9.6)["state"] == "NO_EEG"              # no samples either: that is the line
+    assert eeg_line(run(0), "S9_SESSION_SUMMARY", 80, 60.0) == {"state": "ENDED", "poor": None, "of": None, "gap_s": None}
+    assert eeg_line(run(0), "S9_SESSION_SUMMARY", 80, 1.0)["state"] == "OK"  # still running in the first seconds of S9
 
 
 @pytest.mark.parametrize("poor, state", [(8, "OK"), (12, "CHECK")])
 def test_b1_thresholds_from_s6(poor, state):
-    assert eeg_line(run(poor), S7, 0, False) == {"state": state, "poor": poor, "of": 24, "gap_s": None}
+    assert eeg_line(run(poor), S7, 0) == {"state": state, "poor": poor, "of": 24, "gap_s": None}
 
 
 def test_b1_between_9_and_11_keeps_the_last_state_both_ways():
     good, bad = ep(S6), ep(S6, valid=False)
     from_ok = [good] * 24 + [bad] * 10                      # last 24: 10 red, coming from OK
-    assert eeg_line(from_ok, S7, 0, False) == {"state": "OK", "poor": 10, "of": 24, "gap_s": None}
+    assert eeg_line(from_ok, S7, 0) == {"state": "OK", "poor": 10, "of": 24, "gap_s": None}
     from_check = [bad] * 24 + [good] * 14                   # last 24: 10 red, coming from Check
-    assert eeg_line(from_check, S7, 0, False) == {"state": "CHECK", "poor": 10, "of": 24, "gap_s": None}
+    assert eeg_line(from_check, S7, 0) == {"state": "CHECK", "poor": 10, "of": 24, "gap_s": None}
 
 
 def test_b1_no_eeg_after_5_s_without_samples_at_any_stage():
-    assert eeg_line(run(0), S7, 4999, False)["state"] == "OK"
-    assert eeg_line(run(0), S7, 7400, False) == {"state": "NO_EEG", "poor": None, "of": None, "gap_s": 7}
-    assert eeg_line([], "S1_WELCOME_ORIENTATION", 5000, True)["state"] == "NO_EEG"
+    assert eeg_line(run(0), S7, 4999)["state"] == "OK"
+    assert eeg_line(run(0), S7, 7400) == {"state": "NO_EEG", "poor": None, "of": None, "gap_s": 7}
+    assert eeg_line([], "S1_WELCOME_ORIENTATION", 5000)["state"] == "NO_EEG"
 
 
 @pytest.fixture
@@ -96,7 +104,7 @@ async def test_the_layout_switch_adds_b1_and_changes_nothing_else(client, whole_
     before = (await client.get(f"/research/sessions/{whole_session}/live")).json()
     monkeypatch.setattr(get_settings(), "monitor_layout_tr", True)
     after = (await client.get(f"/research/sessions/{whole_session}/live")).json()
-    assert after["layout"] == {"b1": {"state": "COUNTING", "poor": None, "of": None, "gap_s": None}}   # S7, 3 epochs since S6
+    assert after["layout"] == {"b1": {"state": "COUNTING", "poor": 2, "of": 4, "gap_s": None}}   # S7: 4 epochs since S6, 2 POOR
     for key in ("sync", "indices", "decisions", "events", "signal_quality", "autorun"):
         assert after[key] == before[key], key
 
@@ -161,16 +169,17 @@ async def test_in_the_multimodal_condition_the_switch_only_says_that_the_eeg_dec
 # ---------- //review of the branch (1 Dec): what B1 and the layout must not do ----------
 
 def test_s10_is_stage_10_not_stage_1():
-    assert eeg_line(run(0), "S10_HCI_SELF_REPORT", 0, False)["state"] == "OK"
+    assert eeg_line(run(0), "S10_HCI_SELF_REPORT", 0)["state"] == "OK"
 
 
 @pytest.mark.asyncio
 async def test_b1_is_blank_when_live_py_is_silent_or_never_gave_a_gap(client, whole_session, layout_on):  # noqa: F811
     url = f"/research/sessions/{whole_session}/live"
-    assert (await client.get(url)).json()["layout"] == {"b1": None}            # no gap yet: nothing to say of the signal
+    await _exec("UPDATE eeg_sessions SET heartbeat_at = NULL WHERE session_id = :s", s=whole_session)
+    assert (await client.get(url)).json()["layout"] == {"b1": None}            # before live.py's first heartbeat: blank
     await _exec("UPDATE eeg_sessions SET eeg_gap_ms = 80, heartbeat_at = now() - interval '30 seconds' WHERE session_id = :s",
                 s=whole_session)
-    assert (await client.get(url)).json()["layout"] == {"b1": None}            # live.py stopped: its gap is frozen
+    assert (await client.get(url)).json()["layout"]["b1"] == {"state": "NO_LIVE", "poor": None, "of": None, "gap_s": 30}
     await _exec("UPDATE eeg_sessions SET heartbeat_at = now() WHERE session_id = :s", s=whole_session)
     assert (await client.get(url)).json()["layout"]["b1"]["state"] == "COUNTING"
 

@@ -510,7 +510,7 @@ class LiveSystem(BaseModel):
 class LiveAutorun(BaseModel):
     """Option A of D-F6-338 (4): read from the newest autorun log. The page writes the words."""
     recorder: Literal["RECORDING", "STOPPED", "MANUAL"] | None
-    autorun: Literal["WAITING_FOR_PLAY", "RUNNING", "CLOSING", "ENDED"]
+    autorun: Literal["WAITING_FOR_PLAY", "RUNNING", "CLOSING", "ENDED", "NO_LOG"]   # NO_LOG: no log of this session
     exit_code: int | None
     not_closing: bool               # COMPLETED for over 30 s and autorun has not stopped the recorder
 
@@ -524,7 +524,7 @@ class LiveSnapshot(BaseModel):
     events: list[LiveEvent]
     system: LiveSystem | None
     signal_quality: dict | None     # M1b: live.py's per-channel figures, null until then
-    autorun: LiveAutorun | None = None  # null with MONITOR_AUTORUN_STATUS off, or when the newest log is not this session's
+    autorun: LiveAutorun | None = None  # null with MONITOR_AUTORUN_STATUS off
     layout: dict | None = None      # D-F6-344: {"b1": the EEG status line}; null with MONITOR_LAYOUT_TR off
 
 

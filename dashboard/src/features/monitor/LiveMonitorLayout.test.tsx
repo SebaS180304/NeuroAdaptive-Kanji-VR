@@ -84,7 +84,7 @@ describe('V1.13 layout with traces on (D-F6-344)', () => {
     expect(within(ind).getByTestId('legend')).toHaveTextContent('EpochsDecision pointNot validNot used')
     const ei = within(ind).getByRole('img', { name: 'Engagement Index, stage S7, z against S6' })
     expect(ei.querySelector('[data-axis]')).toHaveTextContent("vs this person's S6")
-    expect(within(ei).getByText('Normal range for this person')).toBeInTheDocument()
+    expect(within(ei).getByText('Normal range for this person')).toHaveAttribute('x', '3')   // left top edge (Diseño web, D-F6-361)
     expect(ei.querySelector('[data-zone-label] title')).toHaveTextContent("Within one S6 spread of this person's practice. Here the EEG has no effect.")
     expect(within(ei).getByText('Lead line (−1.5)')).toBeInTheDocument()
   })
@@ -112,7 +112,13 @@ describe('V1.13 layout with traces on (D-F6-344)', () => {
     expect(b1Words(b('OK', 8))).toEqual({ warn: false, word: 'EEG OK', detail: '8 of 24 epochs not valid in the last minute.' })
     expect(b1Words(b('CHECK', 12))).toEqual({ warn: true, word: 'Check the signal',
       detail: '12 of 24 epochs not valid in the last minute. See Signal quality and the traces.' })
-    expect(b1Words(b('COUNTING'))).toEqual({ warn: false, word: 'EEG OK', detail: 'Counting from S6.' })
+    // D-F6-361: the real number with fewer than 24 epochs, a silent live.py, and live.py ended from S9
+    expect(b1Words({ state: 'COUNTING', poor: 2, of: 7, gap_s: null })).toEqual({ warn: false, word: 'EEG OK', detail: '2 of 7 epochs not valid since S6 started.' })
+    expect(b1Words({ state: 'OK_BEFORE_S6', poor: 3, of: 7, gap_s: null }).detail).toBe('3 of 7 epochs not valid so far. Red is common before S6.')
+    expect(b1Words({ state: 'OK_BEFORE_S6', poor: 20, of: 24, gap_s: null }).detail).toBe('20 of 24 epochs not valid in the last minute. Red is common before S6.')
+    expect(b1Words({ state: 'NO_LIVE', poor: null, of: null, gap_s: 9 })).toEqual({ warn: true, word: 'No live update for 9 s',
+      detail: 'The live EEG process has not reported for 9 s, so the indices are paused. Check the autorun window without clicking inside it.' })
+    expect(b1Words(b('ENDED'))).toEqual({ warn: false, word: 'Live EEG ended', detail: 'The live EEG process stops at S9. This is expected.' })
     expect(b1Words(b('NO_EEG', null, 7))).toEqual({ warn: true, word: 'No EEG for 7 s',
       detail: 'No samples from AURA. Check the AURA software and LSL Stream Out.' })
   })
