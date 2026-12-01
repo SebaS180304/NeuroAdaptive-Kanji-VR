@@ -19,15 +19,18 @@ def parse(text: str, session_id: str, completed_at: datetime | None, now: dateti
     Presence of each line, not its order: a blocked console releases lines late (30 Nov, 18:04)."""
     lines = text.splitlines()
     sessions = [line.split()[1] for line in lines if line.startswith("session ") and len(line.split()) == 2]
-    if not sessions:
-        return {"recorder": None, "autorun": "WAITING_FOR_PLAY", "exit_code": None, "not_closing": False}
+    ended = next((line for line in lines if line.startswith("autorun ended")), None)
+    exit_code = int(ended.rsplit(" ", 1)[1]) if ended and ended.rsplit(" ", 1)[1].lstrip("-").isdigit() else None
+    if not sessions:  # an autorun that died before Play (database down) is not waiting (//review, 1 Dec)
+        return {"recorder": None, "autorun": "ENDED" if ended else "WAITING_FOR_PLAY", "exit_code": exit_code,
+                "not_closing": False}
     if sessions[0] != session_id:
         return None
     has = lambda start: any(line.startswith(start) for line in lines)  # noqa: E731
-    ended = next((line for line in lines if line.startswith("autorun ended")), None)
-    exit_code = int(ended.rsplit(" ", 1)[1]) if ended and ended.rsplit(" ", 1)[1].lstrip("-").isdigit() else None
-    manual = has("recording: manual")
-    stopped = has("recording stopped")
+    # a recorder lost mid-session (autorun.recording_lost) sends the operator to the LabRecorder window: manual
+    manual = has("recording: manual") or has("RECORDING STOPPED at")
+    # autorun's finally stops the recorder without a line: once autorun ended, nothing records (//review, 1 Dec)
+    stopped = has("recording stopped") or ended is not None
     recorder = "MANUAL" if manual else "STOPPED" if stopped else "RECORDING" if has("RECORDING (automatic)") else None
     autorun = "ENDED" if ended else "CLOSING" if has("session COMPLETED") else "RUNNING"
     late = completed_at is not None and (now - completed_at).total_seconds() > NOT_CLOSING_S
@@ -36,10 +39,16 @@ def parse(text: str, session_id: str, completed_at: datetime | None, now: dateti
 
 
 def read(log_dir: Path, session_id: str, completed_at: datetime | None, now: datetime) -> dict | None:
-    """parse() of the newest log (the name carries its start time). None: no log, or it cannot be read."""
+    """parse() of the newest log (the name carries its start time), or of the one before it when the newest is an
+    autorun still waiting for Play (a second window opened mid-session). None: no log, or it cannot be read.
+    Never raises: the monitor polls this every second."""
     try:
-        newest = max(log_dir.glob("autorun-*.log"), key=lambda p: p.name, default=None)
-        return None if newest is None else parse(newest.read_text(encoding="utf-8", errors="replace"),
-                                                 session_id, completed_at, now)
-    except OSError:
+        texts = [p.read_text(encoding="utf-8", errors="replace")
+                 for p in sorted(log_dir.glob("autorun-*.log"), key=lambda p: p.name, reverse=True)[:3]]
+        if not texts:
+            return None
+        # the newest log that has reached Play; one that is still waiting does not hide the session before it
+        played = next((t for t in texts if any(line.startswith("session ") for line in t.splitlines())), texts[0])
+        return parse(played, session_id, completed_at, now)
+    except Exception:  # noqa: BLE001
         return None
