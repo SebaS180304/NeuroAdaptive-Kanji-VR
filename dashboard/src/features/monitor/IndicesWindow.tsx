@@ -152,6 +152,7 @@ function S7Strip({ k, epochs, s7, now, width, kind, decisions, switchLine, reado
   axis?: string; zone?: string | null   // A2 and A5 (§8.2, §8.5): the axis name and the help of the Normal zone's label
   reading?: boolean                      // D-F6-345: no zone, no lead line, no decision points; one line at z 0
 }) {
+  const words = zone != null             // the layout with traces on: an UNAVAILABLE window is a ring too (§8.3)
   const height = HEIGHT[k], top = k === 'ei' ? 12 : 0, H = height - top
   const span = Math.max(1, now - s7)
   const x = (t: number) => ((t - s7) / span) * width
@@ -190,7 +191,7 @@ function S7Strip({ k, epochs, s7, now, width, kind, decisions, switchLine, reado
         {!reading && decisions.filter((d) => d.trial_sequence != null && d.trial_sequence >= 3 && zOf(d) != null && d.decided_elapsed_ms != null)
           .map((d) => {
             const z = zOf(d)!, cx = x(d.decided_elapsed_ms!), cy = y(z)
-            const mark = d.eeg_counted === false ? 'ring' : z <= -1 ? 'low' : z >= 1 ? 'high' : 'normal'
+            const mark = d.eeg_counted === false || (words && d.eeg_effect === 'UNAVAILABLE') ? 'ring' : z <= -1 ? 'low' : z >= 1 ? 'high' : 'normal'
             return (
               <g key={`p${d.trial_id}`} data-point={mark}>
                 <title>{`Decision at trial ${d.trial_sequence}. ${NAME[k]} z ${z.toFixed(1)}.`}</title>
@@ -240,6 +241,10 @@ export function IndicesWindow({ i, s, stage, decisions, ended, now, tr = false, 
   const s4ref = !!i.reference?.source && i.reference.source !== 'S6'
   const used = decisions.filter((d) => d.eeg_counted != null && d.eeg_effect !== 'UNAVAILABLE').length
   const state = b1 ? b1Words(b1) : null
+  // §8.3: in both UNAVAILABLE cases the figure is grey with no band word, also when the window was usable but dense
+  const lastDecision = decisions.find((d) => d.trial_id === i.last?.trial_id)
+  const unused = tr && lastDecision?.eeg_effect === 'UNAVAILABLE'
+  const last = unused && i.last ? { ...i.last, counted: false } : i.last
   const s7 = s.stages.find((x) => x.state === S7)?.ms ?? t
   const fallback = !!s.ica && (!s.ica.identified || s.ica.switched_to_nosound_at != null)
   const kind = (e: WindowEpoch): Kind => {
@@ -321,7 +326,7 @@ export function IndicesWindow({ i, s, stage, decisions, ended, now, tr = false, 
             : "Within one S6 spread of this person's practice. Here the EEG has no effect."}
           reading={!decides}
           readout={!decides ? <ReadingReadout w={s.windows?.[s.windows.length - 1]} k={k} />
-            : <Readout last={i.last} k={k} notCounted={tr ? 'No usable EEG' : undefined} />} />)}
+            : <Readout last={last} k={k} notCounted={!tr ? undefined : unused && lastDecision?.eeg_counted ? 'EEG not used' : 'No usable EEG'} />} />)}
         <svg width={width} height={14} className="block" aria-label="Trials">
           {trialLabels.map(([n, x]) => <text key={n} data-trial={n} x={x} y={11} textAnchor="middle"
             className="fill-(--color-text-muted) text-[10px]">Trial {n}</text>)}

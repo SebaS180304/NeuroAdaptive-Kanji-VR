@@ -144,6 +144,16 @@ describe('V1.13 layout with traces on (D-F6-344)', () => {
   })
 })
 
+describe('V1.13 layout with traces on: a usable window the rules did not use (//review, §8.3)', () => {
+  it('reads grey with no band word, and its decision point is a ring', async () => {
+    const ind = await show(snap({ decisions: [decision(4, 'UNAVAILABLE', { eeg_dense: true, eeg_dense_applies: true })] }))
+    expect(within(ind).getAllByText('EEG not used').length).toBe(2)
+    expect(within(ind).queryByText(/● |▼ |▲ /)).not.toBeInTheDocument()
+    expect(ind.querySelector('[data-point]')).toHaveAttribute('data-point', 'ring')
+    expect(screen.getByRole('heading', { name: 'Live indices' })).toBeInTheDocument()   // the i is not part of the title
+  })
+})
+
 describe('V1.13 live indices without EEG decisions (D-F6-345)', () => {
   const windows = [{ trial_id: 'S7-003', trial_sequence: 3, counted: true, ei_z: -0.612, theta_z: 0.248 }]
   const reading = (condition: string, over: object = {}) => snap({ condition, decisions: condition === 'STATIC' ? [] : [decision(3, null)],

@@ -92,6 +92,7 @@ async def test_with_the_layout_switch_off_the_snapshot_only_gains_a_null_layout(
 async def test_the_layout_switch_adds_b1_and_changes_nothing_else(client, whole_session, mi_on, window_on, monkeypatch):  # noqa: F811
     from app.config import get_settings
 
+    await _exec("UPDATE eeg_sessions SET eeg_gap_ms = 80 WHERE session_id = :s", s=whole_session)
     before = (await client.get(f"/research/sessions/{whole_session}/live")).json()
     monkeypatch.setattr(get_settings(), "monitor_layout_tr", True)
     after = (await client.get(f"/research/sessions/{whole_session}/live")).json()
@@ -155,3 +156,41 @@ async def test_in_the_multimodal_condition_the_switch_only_says_that_the_eeg_dec
     after = (await client.get(f"/research/sessions/{whole_session}/live")).json()
     assert after["indices"]["session"].pop("decides") is True and "windows" not in after["indices"]["session"]
     assert after["indices"] == before["indices"] and after["decisions"] == before["decisions"]
+
+
+# ---------- //review of the branch (1 Dec): what B1 and the layout must not do ----------
+
+def test_s10_is_stage_10_not_stage_1():
+    assert eeg_line(run(0), "S10_HCI_SELF_REPORT", 0, False)["state"] == "OK"
+
+
+@pytest.mark.asyncio
+async def test_b1_is_blank_when_live_py_is_silent_or_never_gave_a_gap(client, whole_session, layout_on):  # noqa: F811
+    url = f"/research/sessions/{whole_session}/live"
+    assert (await client.get(url)).json()["layout"] == {"b1": None}            # no gap yet: nothing to say of the signal
+    await _exec("UPDATE eeg_sessions SET eeg_gap_ms = 80, heartbeat_at = now() - interval '30 seconds' WHERE session_id = :s",
+                s=whole_session)
+    assert (await client.get(url)).json()["layout"] == {"b1": None}            # live.py stopped: its gap is frozen
+    await _exec("UPDATE eeg_sessions SET heartbeat_at = now() WHERE session_id = :s", s=whole_session)
+    assert (await client.get(url)).json()["layout"]["b1"]["state"] == "COUNTING"
+
+
+@pytest.mark.asyncio
+async def test_the_layout_needs_the_window_view(client, whole_session, mi_on, monkeypatch):  # noqa: F811
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "monitor_layout_tr", True)             # MONITOR_INDICES_WINDOW off
+    assert (await client.get(f"/research/sessions/{whole_session}/live")).json()["layout"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_failure_in_the_layout_never_costs_the_snapshot(client, whole_session, no_eeg_on, monkeypatch):  # noqa: F811
+    from app.api.routes import research
+
+    async def boom(*a):
+        raise KeyError("trial_id")
+
+    await _exec("UPDATE experiment_sessions SET condition = 'STATIC' WHERE id = :s", s=whole_session)
+    monkeypatch.setattr(research, "_reading_windows", boom)
+    r = await client.get(f"/research/sessions/{whole_session}/live")
+    assert r.status_code == 200 and "windows" not in r.json()["indices"]["session"]

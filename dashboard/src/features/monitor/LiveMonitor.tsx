@@ -52,7 +52,8 @@ function Section({ title, updated, children, className = '', info, label }:
   return (
     <section aria-label={label ?? title} className={`${panel} ${useContext(Ended) ? stale : fresh} ${className}`}>
       <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="type-subtitle font-heading inline-flex items-center gap-2">{title}{info}</h2>
+        {info ? <span className="inline-flex items-center gap-2"><h2 className="type-subtitle font-heading">{title}</h2>{info}</span>
+          : <h2 className="type-subtitle font-heading">{title}</h2>}
         {updated && <span className="type-caption text-(--color-text-muted)">{updated}</span>}
       </div>
       {children}
@@ -129,7 +130,7 @@ function SignalQuality({ q, heartbeat, tr = false }: { q: Quality | null; heartb
         <thead>
           <tr className="type-caption text-left text-(--color-text-muted)">
             <th className="py-1 font-normal">Channel</th>
-            <th className="font-normal"><span className="inline-flex items-center gap-1.5">Last 5 s{tr && <Info about="Last 5 s" help={COLOUR_RULE} />}</span></th>
+            <th className="font-normal">{tr ? <span className="inline-flex items-center gap-1.5">Last 5 s<Info about="Last 5 s" help={COLOUR_RULE} /></span> : 'Last 5 s'}</th>
             <th className="text-right font-normal">60 Hz (µV)</th><th className="text-right font-normal">RMS (µV)</th>
             <th className="text-right font-normal">% &gt; 100 µV</th>
           </tr>

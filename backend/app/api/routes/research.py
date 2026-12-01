@@ -8,6 +8,7 @@ goes into a migration, not into the frontend.
 import csv
 import io
 import json
+import logging
 import math
 import uuid
 from datetime import datetime
@@ -26,6 +27,7 @@ from app.schemas.research import (
 )
 
 router = APIRouter(prefix="/research", tags=["research"])
+logger = logging.getLogger(__name__)
 
 _PARTICIPANT_COLUMNS = """
 SELECT p.id, p.external_code, p.created_at, p.pretest_completed_at,
@@ -647,7 +649,8 @@ _B1_N, _B1_OK, _B1_CHECK, _B1_GAP_MS = 24, 8, 12, 5000   # provisional threshold
 
 
 def _stage_no(state: str | None) -> int:
-    return int(state[1]) if state and len(state) > 1 and state[1].isdigit() else 0   # block R and no state: before S6
+    digits = (state or "")[1:].split("_")[0]   # S10 is 10, not 1
+    return int(digits) if digits.isdigit() else 0   # block R and no state: before S6
 
 
 def eeg_line(epochs: list[dict], stage: str | None, gap_ms: int | None, fitting: bool) -> dict:
@@ -726,13 +729,20 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
     settings = get_settings()
     session = await _session_trace(db, session_id, eeg) if settings.monitor_live_indices else None
     layout = None
-    if settings.monitor_layout_tr:   # D-F6-344; B1 needs the epochs of MI and live.py's row
-        layout = {"b1": None if session is None or eeg is None else eeg_line(
-            session["epochs"], top["stage"], eeg["eeg_gap_ms"], session["ica"] is None)}
-        if settings.monitor_indices_no_eeg and session is not None:   # D-F6-345
-            session["decides"] = top["condition"] == "MULTIMODAL_ADAPTIVE"
-            if not session["decides"] and _stage_no(top["stage"]) >= 7:
-                session["windows"] = await _reading_windows(db, session_id, (eeg or {}).get("reference"))
+    # D-F6-344: only on the window view (MONITOR_LIVE_INDICES and MONITOR_INDICES_WINDOW on), never half a layout
+    if settings.monitor_layout_tr and session is not None and session.get("view") == "window":
+        layout = {"b1": None}
+        try:   # display only: a failure here must never cost the snapshot the page polls every second
+            # B1 speaks for the signal only while live.py's heartbeat is fresh: its gap freezes when live.py stops
+            beat = None if eeg is None else eeg["heartbeat_age_s"]
+            if beat is not None and beat <= _B1_GAP_MS / 1000 and eeg["eeg_gap_ms"] is not None:
+                layout["b1"] = eeg_line(session["epochs"], top["stage"], eeg["eeg_gap_ms"], session["ica"] is None)
+            if settings.monitor_indices_no_eeg:   # D-F6-345
+                session["decides"] = top["condition"] == "MULTIMODAL_ADAPTIVE"
+                if not session["decides"] and _stage_no(top["stage"]) == 7:   # the page reads it in S7 only
+                    session["windows"] = await _reading_windows(db, session_id, (eeg or {}).get("reference"))
+        except Exception:  # noqa: BLE001
+            logger.exception("monitor layout not computed (session=%s)", session_id)
     return {
         "generated_at": datetime.now().astimezone(),
         "session": dict(top),
