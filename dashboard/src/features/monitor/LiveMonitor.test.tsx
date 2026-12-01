@@ -184,7 +184,7 @@ describe('V1.13 live session monitor (M1c)', () => {
     renderApp(`/monitor/${SID}`)
     const ind = await screen.findByRole('region', { name: 'Live indices' })
     expect(within(ind).getByText('Indices from the end of S3')).toBeInTheDocument()
-    expect(within(ind).getByText('Raw, no reference yet')).toBeInTheDocument()
+    expect(within(ind).getByText('Index, no reference yet')).toBeInTheDocument()
     expect(within(ind).queryByText(/Rule:/)).not.toBeInTheDocument()
   })
 
@@ -224,7 +224,7 @@ describe('V1.13 live session monitor (M1c)', () => {
     for (const t of ['−3.0', '−1.5', '0.0', '−3.5', '−2.0', '−0.5', '−20 s', '−4', 'Now']) {
       expect(within(ind).getAllByText(t).length).toBeGreaterThan(0)
     }
-    expect(within(ind).getByText('Raw, no decisions yet')).toBeInTheDocument()
+    expect(within(ind).getByText('Index, no decisions yet')).toBeInTheDocument()
     expect(within(ind).getByText('Updates with each epoch, every 2.5 s.')).toBeInTheDocument()
     expect(within(ind).queryByText('Lead line (−1.5)')).not.toBeInTheDocument()
     expect(within(ind).queryByText(/EEG counted/)).not.toBeInTheDocument()
@@ -281,7 +281,7 @@ describe('V1.13 live session monitor (M1c)', () => {
     document.body.innerHTML = ''
     const after = await showIndices(windowSnap(ST.s8, 1_600_000, { ...session, stages: [...session.stages,
       { state: ST.s8, ms: 1_590_000 }], epochs: [...session.epochs, wep(9, ST.s8, 1_592_000, -1.1)] }))
-    expect(within(after).getByText('Raw, no decisions after S7')).toBeInTheDocument()
+    expect(within(after).getByText('Index, no decisions after S7')).toBeInTheDocument()
     expect(within(after).getByRole('img', { name: 'Engagement Index, last 20 seconds, log values' })).toBeInTheDocument()
   })
 
