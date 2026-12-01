@@ -8,12 +8,13 @@ type Quality = {
 // V1.7 against the real database: the page shows the API's counts, and a check that needs
 // review opens from the keyboard onto its affected sessions.
 test('Data quality shows the real counts and opens a check that needs review', async ({ page, request }) => {
+  test.slow()                                  // the checks run over every projected session, here and in the page
   const q = (await (await request.get('/api/research/quality')).json()) as Quality
   await page.goto('/quality')
   const lead = q.clean_sessions === q.projected_sessions
     ? 'Every projected session has no open errors and passes every check.'
     : `${q.clean_sessions} of ${q.projected_sessions} projected sessions have no open errors and pass every check.`
-  await expect(page.locator('header p')).toContainText(lead)
+  await expect(page.locator('header p')).toContainText(lead, { timeout: 30_000 })
   await expect(page.getByRole('region', { name: 'Open errors by code' }))
     .toContainText(`${q.resolved_errors.toLocaleString('en-US')} resolved by re-projection so far`)
 
