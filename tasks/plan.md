@@ -1,6 +1,6 @@
 # Plan de desarrollo · disposición nueva del monitor e índices sin decisión del EEG (D-F6-344, D-F6-345)
 
-**Alineado hasta D-F6-358.** Escrito el mar 1 dic a las 09:12, solo leyendo. **Aprobado con respuestas (D-F6-351 (1)), 1 dic.** Se construye esta noche, después del export de P08, con las dos paradas de capturas; cada parte se enciende con su número.
+**Alineado hasta D-F6-358.** Escrito el mar 1 dic a las 09:12, solo leyendo. **Aprobado con respuestas (D-F6-351 (1)), 1 dic.** Se construye esta noche, después del export de P08, con las dos paradas de capturas; cada parte se enciende con su número. **Integrado el 1 dic a las 17:50 (`412bd35`), con `MONITOR_LAYOUT_TR` y `MONITOR_INDICES_NO_EEG` apagados y fuera de `.env`: `pg_dump` `…_1738_pre_monitor_layout.dump`, pytest en el contenedor 624 pasan y 4 se saltan, Vitest 192, e2e del monitor 11, backend recreado. Lo que no entró y lo que falta para encender está en `Claude outputs/Borrador_Plan_Fase6_9_1dic.md`.**
 
 **Dónde vive este plan:** en `tasks/plan.md` desde el mar 1 dic, después del export de P08 (D-F6-351 (1)(d)). El plan de la regla densa está en `tasks/archive/lunes_30nov_regla_densa_plan.md`; su única casilla abierta, la lista de la spec, es N3 aquí. `tasks/todo.md` no se toca: tiene casillas de otro trabajo.
 
@@ -138,14 +138,14 @@ Rama `feature/monitor-layout-tr` en un worktree. Tests primero, en rojo.
 ## Casillas
 
 - [x] T0 · plan en `tasks/`, commit `docs(tasks)`, `git status` limpio
-- [ ] T1 · `MONITOR_LAYOUT_TR` y B1 en el backend, con sus tests
-- [ ] T2 · disposición en la página; Events ≥ 9 líneas a 1440 × 900 con TR
-- [ ] T3 · textos A1, A2, A3 y A5
-- [ ] Parada A · capturas de D-F6-344 y auditoría; decisión de seguir con D-F6-345
-- [ ] T4 · `MONITOR_INDICES_NO_EEG` y la z por ventana, igual que `replay`
-- [ ] T5 · página sin decisión del EEG en `BEHAVIOR_ADAPTIVE` y `STATIC`, POOR en rojo
-- [ ] Parada B · capturas de D-F6-345 y //review
-- [ ] T6 · integración con los dos interruptores apagados
-- [ ] N1 · los 4 e2e (duda 9)
-- [ ] N2 · revisión aparte del diff del estado de `autorun`
-- [ ] N3 · lista de cambios de la spec para PM (viene del plan de la regla densa)
+- [x] T1 · `MONITOR_LAYOUT_TR` y B1 en el backend, con sus tests
+- [x] T2 · disposición en la página; Events ≥ 9 líneas a 1440 × 900 con TR
+- [x] T3 · textos A1, A2, A3 y A5
+- [x] Parada A · capturas de D-F6-344 y auditoría; decisión de seguir con D-F6-345
+- [x] T4 · `MONITOR_INDICES_NO_EEG` y la z por ventana, igual que `replay`
+- [x] T5 · página sin decisión del EEG en `BEHAVIOR_ADAPTIVE` y `STATIC`, POOR en rojo
+- [x] Parada B · capturas de D-F6-345 y //review
+- [x] T6 · integración con los dos interruptores apagados
+- [x] N1 · los 4 e2e (duda 9)
+- [x] N2 · revisión aparte del diff del estado de `autorun`
+- [x] N3 · lista de cambios de la spec para PM (viene del plan de la regla densa)
