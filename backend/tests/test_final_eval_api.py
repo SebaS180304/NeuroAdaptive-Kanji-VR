@@ -71,3 +71,32 @@ async def test_needs_the_pretest_and_the_five_unseen_kanji(client, pretested, mo
     assert (await client.get(_url(pid))).status_code == 409
     monkeypatch.setattr(final_eval, "unseen", lambda: UNSEEN[:4] + [{**UNSEEN[4], "kanji": "月"}])   # a studied one
     assert (await client.post(_url(pid, "/start"), json={"modality": "IN_PERSON", "verbal_consent": True})).status_code == 409
+
+
+_REAL_UNSEEN = final_eval.unseen      # before the fixture above replaces it
+
+
+@pytest.mark.asyncio
+async def test_the_delivered_unseen_kanji_grade_and_a_whole_evaluation_can_be_typed_in(client, pretested, monkeypatch):
+    """Content's five kanji (D-F6-378 (1)), read from final_unseen.json as the portal does."""
+    monkeypatch.setattr(final_eval, "unseen", _REAL_UNSEEN)
+    real = _REAL_UNSEEN()
+    assert [k["kanji"] for k in real] == list("公母羽形南")
+    pid = await pretested("TEST_FINAL")
+    state = (await client.post(_url(pid, "/start"), json={"modality": "REMOTE", "verbal_consent": True})).json()
+    assert state["total"] == 20
+
+    for k in real:                      # the reading as written, and each accepted meaning
+        for meaning in k["meaning"].split(","):
+            body = {"kanji_id": k["id"], "typed_reading": k["targetReading"], "typed_meaning": meaning}
+            assert (await client.post(_url(pid, "/check"), json=body)).json() == {"reading_correct": True, "meaning_correct": True}
+    wrong = {"kanji_id": real[1]["id"], "typed_reading": "chichi", "typed_meaning": "father"}
+    assert (await client.post(_url(pid, "/check"), json={**wrong})).json() == {"reading_correct": False, "meaning_correct": False}
+    romaji = {"kanji_id": real[1]["id"], "typed_reading": "haha", "typed_meaning": "Mother"}
+    assert (await client.post(_url(pid, "/check"), json=romaji)).json() == {"reading_correct": True, "meaning_correct": True}
+
+    while state["next"] is not None:    # typed in from paper: a written answer for every kanji
+        body = {"kanji_id": state["next"]["kanji_id"], "self_report": "UNSURE", "typed_reading": "x", "typed_meaning": "x",
+                "reading_correct": False, "meaning_correct": False}
+        state = (await client.post(_url(pid, "/responses"), json=body)).json()
+    assert state["answered"] == 20 and state["completed_at"] is not None
