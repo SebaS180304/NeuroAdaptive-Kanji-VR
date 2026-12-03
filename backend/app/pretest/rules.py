@@ -228,7 +228,11 @@ def _clean(s: str) -> str:
 
 
 def auto_grade(char: str, typed_reading: str, typed_meaning: str) -> tuple[bool, bool]:
-    k = _kanji()[char]
+    return grade(_kanji()[char], typed_reading, typed_meaning)
+
+
+def grade(k: dict, typed_reading: str, typed_meaning: str) -> tuple[bool, bool]:
+    """Auto-grade against a record with targetReading and meaning (a contract kanji or a never-shown one)."""
     target = _hiragana(k["targetReading"])
     reading = _hiragana(_clean(typed_reading or ""))
     reading_ok = reading == target or _fold_romaji(reading) == _romaji(target)
