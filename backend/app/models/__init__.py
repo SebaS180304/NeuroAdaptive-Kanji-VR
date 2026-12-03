@@ -18,6 +18,7 @@ segun el cronograma del anteproyecto):
 - Outcome / AdaptiveLearnerProfile                               -> Fase 6 (M4)
 """
 
+from app.models.final_eval import FinalEvalResponse, FinalEvaluation
 from app.models.participant import Participant
 from app.models.pretest import KanjiPretestResponse, KanjiSubstitution
 from app.models.session import ExperimentSession, SessionConfigSnapshot
@@ -25,6 +26,8 @@ from app.models.system_event import SessionEvent, SystemValidationEvent
 
 __all__ = [
     "Participant",
+    "FinalEvaluation",
+    "FinalEvalResponse",
     "KanjiPretestResponse",
     "KanjiSubstitution",
     "ExperimentSession",

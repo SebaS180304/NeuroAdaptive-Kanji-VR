@@ -58,3 +58,18 @@ class PretestAnswer(BaseModel):
         if self.self_report == "NO" and (self.reading_correct is not None or self.meaning_correct is not None):
             raise ValueError("NO has no prompts, so no verdict")
         return self
+
+
+class FinalEvalStart(BaseModel):
+    modality: Literal["IN_PERSON", "REMOTE"]
+    # The participant's verbal consent to this extra measure, noted by the researcher (D-F6-377 (2)).
+    verbal_consent: Literal[True]
+
+
+class FinalEvalState(BaseModel):
+    """Final evaluation (D-F6-377 (1)): the pre-test's item format over 15 studied kanji and 5 never shown."""
+    modality: Literal["IN_PERSON", "REMOTE"] | None      # None = not started
+    completed_at: datetime | None
+    answered: int
+    total: int
+    next: PretestItem | None
