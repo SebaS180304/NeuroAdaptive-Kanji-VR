@@ -25,12 +25,15 @@ describe('pre-test, pick a participant (V1.10)', () => {
     mockApi({ 'GET /api/research/participants': () => json(ROWS) })
     renderApp('/pretest')
     const table = await screen.findByRole('table')
-    const action = (code: string) => within(within(table).getByRole('row', { name: new RegExp(code) })).getByRole('link')
+    const action = (code: string) => within(within(table).getByRole('row', { name: new RegExp(code) })).getByRole('link', { name: /Start|Resume|View result/ })
     expect(action('P01')).toHaveTextContent('Start')
     expect(action('P01')).toHaveAttribute('href', '/pretest/p1')
     expect(action('P02')).toHaveTextContent('Resume')
     expect(within(table).getByRole('row', { name: /P02/ })).toHaveTextContent('In progress, 4 answered')
     expect(action('P03')).toHaveTextContent('View result')
+    // Only a completed pre-test offers the final evaluation (D-F6-377 (1)).
+    expect(within(table).getAllByRole('link', { name: 'Final evaluation' })).toHaveLength(1)
+    expect(within(table).getByRole('link', { name: 'Final evaluation' })).toHaveAttribute('href', '/final/p3')
     expect(screen.getByRole('link', { name: 'Register a participant' })).toHaveAttribute('href', '/pretest/register')
   })
 

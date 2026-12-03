@@ -19,18 +19,18 @@ const ANSWERS: [SelfReport, string, string][] = [['NO', 'No', '1'], ['UNSURE', '
 const outlinePill = 'type-body inline-flex h-8 items-center rounded-(--radius-pill) border px-4 no-underline'
 const cta = 'type-body inline-flex h-10 items-center rounded-(--radius-pill) border-0 bg-(--color-cta) px-6 font-semibold text-(--color-on-cta) no-underline'
 
-function Header({ code, answered, paused, done }: { code?: string; answered?: number; paused?: boolean; done?: boolean }) {
+export function Header({ title = 'Kanji pre-test', code, answered, total, paused, done }: { title?: string; code?: string; answered?: number; total?: number; paused?: boolean; done?: boolean }) {
   const Title = done ? 'span' : 'h1'
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b px-8 py-4">
       <div className="flex items-baseline gap-4">
-        <Title className="type-title m-0">Kanji pre-test</Title>
+        <Title className="type-title m-0">{title}</Title>
         {code && <span className="type-mono text-(--color-text-muted)">{code}</span>}
       </div>
       <div className="flex items-center gap-4">
         {answered !== undefined && (
           <span aria-live="polite" className="text-(--color-text-secondary)">
-            <span className="font-semibold">{answered}</span> answered
+            <span className="font-semibold">{answered}</span>{total !== undefined && ` of ${total}`} answered
           </span>
         )}
         {paused !== undefined && (
@@ -58,10 +58,10 @@ function ResultPill({ correct }: { correct: boolean }) {
   )
 }
 
-function KanjiItem({ participantId, item, onSaved, onConflict }: {
-  participantId: string
+export function KanjiItem<S = State>({ base, item, onSaved, onConflict }: {
+  base: string   // the API path that takes /check and /responses
   item: NonNullable<State['next']>
-  onSaved: (s: State) => void
+  onSaved: (s: S) => void
   onConflict: () => void
 }) {
   const [report, setReport] = useState<SelfReport | null>(null)
@@ -79,13 +79,12 @@ function KanjiItem({ participantId, item, onSaved, onConflict }: {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const base = `/participants/${participantId}/pretest`
   const check = useMutation({
     mutationFn: () => postJson<Grade>(`${base}/check`, { kanji_id: item.kanji_id, typed_reading: typed.reading, typed_meaning: typed.meaning }),
     onSuccess: setVerdict,
   })
   const save = useMutation({
-    mutationFn: (body: Answer) => postJson<State>(`${base}/responses`, body),
+    mutationFn: (body: Answer) => postJson<S>(`${base}/responses`, body),
     onSuccess: onSaved,
     onError: (e) => { if (e instanceof ApiError && e.status === 409) onConflict() },
   })
@@ -305,7 +304,7 @@ export function PretestRun() {
           )}
           <KanjiItem
             key={state!.next!.kanji_id}
-            participantId={participantId}
+            base={`/participants/${participantId}/pretest`}
             item={state!.next!}
             onSaved={(s) => {
               queryClient.setQueryData(pretestKey, s)
