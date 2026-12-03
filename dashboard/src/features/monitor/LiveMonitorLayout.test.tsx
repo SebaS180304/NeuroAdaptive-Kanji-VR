@@ -123,22 +123,23 @@ describe('V1.13 layout with traces on (D-F6-344)', () => {
       detail: 'No samples from AURA. Check the AURA software and LSL Stream Out.' })
   })
 
-  it('A3: the seven phrases, each from its case; «many task sounds» only when the dense rule was in force', async () => {
+  it('A3: the eight phrases, each from its case; «many task sounds» only when the dense rule was in force', async () => {
     await show(snap({ decisions: [
       decision(9, 'CONFIRMED'), decision(8, 'VETO'), decision(7, 'LED'), decision(6, 'ONLY_ALERT'), decision(5, 'NEUTRAL'),
       decision(4, 'UNAVAILABLE', { eeg_counted: false }),
     ] }))
     const words = () => Array.from(screen.getByRole('region', { name: 'Adaptation decisions' }).querySelectorAll('[data-eeg-effect]')).map((e) => e.textContent)
     expect(words()).toEqual(['EEG agrees with behaviour', 'EEG disagrees: no change', 'EEG led: help lowered',
-      'EEG alert only: no change', 'EEG within normal range', 'No usable EEG'])
+      'EEG alert only: no change', 'Engagement Index within normal range', 'No usable EEG'])
     expect(screen.queryByText(/EEG_[A-Z]/)).not.toBeInTheDocument()                          // the enum only in the help
     expect(screen.getByText('EEG led: help lowered')).toHaveAttribute('title', expect.stringContaining('(EEG_LED)'))
     document.body.innerHTML = ''
     await show(snap({ decisions: [
       decision(4, 'UNAVAILABLE', { eeg_dense: true, eeg_dense_applies: true }),
       decision(3, 'UNAVAILABLE', { eeg_dense: true, eeg_dense_applies: false }),
+      decision(2, 'NEUTRAL', { learner_state: 'OVERLOADED' }),                                // NEUTRAL names the index it read (D-F6-366 (1))
     ] }))
-    expect(words()).toEqual(['EEG not used: many task sounds', 'No usable EEG'])
+    expect(words()).toEqual(['EEG not used: many task sounds', 'No usable EEG', 'Theta (Fz) within normal range'])
   })
 
   it('the readout of a window without EEG says No usable EEG', async () => {
