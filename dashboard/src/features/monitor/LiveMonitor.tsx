@@ -285,12 +285,15 @@ const EEG_WORDS: Record<string, [string, string]> = {
   VETO: ['EEG disagrees: no change', 'The EEG window points the other way, so the engine does not make the change (EEG_VETO).'],
   LED: ['EEG led: help lowered', 'Behaviour was steady and the Engagement Index was at or below the lead line in two windows in a row, so learning assistance went down one step. If it is already Low, nothing changes (EEG_LED).'],
   ONLY_ALERT: ['EEG alert only: no change', 'The Engagement Index was between −1.5 and −1 while behaviour was steady. It is recorded, and nothing changes (EEG_ONLY_ALERT).'],
-  NEUTRAL: ['EEG within normal range', "The EEG was present and valid and stayed within this person's normal range, so it had no effect on this decision (EEG_NEUTRAL)."],
 }
+// NEUTRAL names the index the decision read (D-F6-366 (1)): theta in OVERLOADED, the Engagement Index otherwise.
+const EEG_NEUTRAL_EI: [string, string] = ['Engagement Index within normal range', "This decision read the Engagement Index. It was present, valid and within this person's normal range, so the EEG had no effect (EEG_NEUTRAL). Theta (Fz) was not read for this decision, so it can show Low or High without changing anything."]
+const EEG_NEUTRAL_THETA: [string, string] = ['Theta (Fz) within normal range', "This decision read Theta (Fz). It was present, valid and within this person's normal range, so the EEG had no effect (EEG_NEUTRAL). The Engagement Index was not read for this decision, so it can show Low or High without changing anything."]
 const EEG_NONE: [string, string] = ['No usable EEG', 'Not enough clean EEG in this window. It needs at least 2 valid epochs and at least 5 s of clean signal. The engine used behaviour only (EEG_UNAVAILABLE).']
 const EEG_DENSE: [string, string] = ['EEG not used: many task sounds', 'The EEG was valid, but this window had at least 1.5 times as many task sounds per second as S6. Without ICA, the rules do not let it confirm or lead in such windows. The engine used behaviour only (EEG_UNAVAILABLE).']
 function eegWords(d: Decision): [string, string] | null {
   if (!d.eeg_effect) return null
+  if (d.eeg_effect === 'NEUTRAL') return d.learner_state === 'OVERLOADED' ? EEG_NEUTRAL_THETA : EEG_NEUTRAL_EI
   if (d.eeg_effect !== 'UNAVAILABLE') return EEG_WORDS[d.eeg_effect] ?? [`EEG_${d.eeg_effect}`, '']
   return d.eeg_counted && d.eeg_dense && d.eeg_dense_applies ? EEG_DENSE : EEG_NONE
 }
