@@ -38,7 +38,7 @@ def _trials(rp, events, source):
             "outcome": row["outcome"].as_dict()["outcome"] if row["outcome"] else None,
             "effect": eeg.get("effect"), "counted": eeg.get("counted"), "ei_z": eeg.get("ei_z"),
             "theta_z": eeg.get("theta_z"), "sounds_per_s": w.get("sounds_per_s"), "dense": w.get("dense"),
-            "dense_applies": w.get("dense_applies"),
+            "dense_applies": w.get("dense_applies"), "non_poor": w.get("non_poor"), "clean_s": w.get("clean_s"),
             "live_action": lv.get("action"), "live_from": lv.get("from_level"), "live_to": lv.get("to_level"),
             "live_reason": lv.get("reason_code"), "live_effect": (lv.get("eeg") or {}).get("effect"),
         })
