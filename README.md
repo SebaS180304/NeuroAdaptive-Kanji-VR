@@ -90,7 +90,7 @@ It was built and piloted at Mirai Innovation Research Institute (MIRAI), Osaka, 
 <p align="center"><sub>Session view: where the time went, each adaptation with its outcome, and an eight-lane timeline. Data from a demonstration session.</sub></p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/monitor_s7.png" alt="Live session monitor during S7: signal quality per channel, live indices, adaptation decisions, the eight raw channel traces and the event console">
+  <img src="docs/assets/screenshots/monitor_s7.png" alt="Live session monitor during S7: signal quality per channel, live indices, adaptation decisions, the eight filtered channel traces and the event console">
 </p>
 <p align="center"><sub>The live monitor during S7 on the 1920 × 1080 second screen: signal quality per channel, the live indices with each decision, the eight channel traces and the event console.</sub></p>
 

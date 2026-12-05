@@ -39,7 +39,7 @@ Below the timeline, three tabs:
 
 | Tab | What |
 | --- | --- |
-| Trials | Every trial with its type, kanji, answer, correctness and response time |
+| Trials | Every trial with its type, kanji, ESL and LAL, response time, answer, idle and head-away time, hints, estimated state and action; the tutorial's trials are hidden by default |
 | Adaptations | Every S7 decision: after which trial, estimated state, cause, confidence, the change, whether Unity applied it, the cooldown and the outcome. Decisions with no change can be shown too |
 | Plan and execution | The planned trials of each block against those started and completed, with each block's seed, and where the session stopped |
 
@@ -75,8 +75,8 @@ the reserve before the first session.
 
 ## Data quality
 
-Open projection errors and other checks per session: events that could not be turned into trials,
-missing states, and the EEG checks written after each session.
+Four blocks: the open projection errors by code (events that could not be turned into trials or
+states), the verification checks, the errors to resolve one by one, and the sessions not projected.
 
 ## Live session monitor
 

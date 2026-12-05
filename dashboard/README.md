@@ -38,6 +38,8 @@ The monitor's panels follow switches in `backend/.env`, off by default, applied 
 - `MONITOR_LIVE_INDICES`: the per-epoch indices for the whole session (MI). Off, the panel shows the
   per-decision form.
 
+The full list of switches is in [`docs/env.md`](../docs/env.md).
+
 ## Test
 
 ```powershell

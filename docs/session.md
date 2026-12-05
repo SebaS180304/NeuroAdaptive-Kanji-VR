@@ -83,7 +83,10 @@ taps. Unity does not need to be reopened. Two checks stay:
    because block R and the final evaluation are stored there.
 
 The visit is block R on the third set, then the **final evaluation** in the portal: the 15 kanji the
-participant studied plus 5 never-shown kanji. For each kanji the participant first says
-whether they know it (*No*, *Not sure*, *Yes*) and then writes its reading and its meaning. The answers
-are scored later, blind to participant, condition and visit. <!-- dev: check the portal route and labels -->
+participant studied plus 5 never-shown kanji, 20 in all, one at a time. No menu leads to it: open
+`http://127.0.0.1:5300/final/<participant id>` (the id is in the address of the participant's page).
+The researcher first picks how it is taken (*In person* or *Remote*) and ticks the verbal consent; it
+cannot be redone or edited. For each kanji the participant says whether they know it (*No*, *Not sure*,
+*Yes*) and, with *Not sure* or *Yes*, writes its reading and its meaning. The answers are scored later,
+blind to participant, condition and visit.
 

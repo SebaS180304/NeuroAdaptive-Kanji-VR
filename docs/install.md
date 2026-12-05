@@ -90,7 +90,11 @@ for their window: `$env:POSTGRES_HOST='127.0.0.1'`.
   `preflight` checks that it is found and that the root is writable.
 - The LabRecorder GUI stays open as the manual fallback: if `autorun` prints `MANUAL: …`, the operator
   records by hand into the same path.
-- `LabRecorderCLI.exe` comes with LabRecorder. `preflight` reports whether it is found. <!-- dev: add where autorun looks for it (path or setting) -->
+- `LabRecorderCLI.exe` comes in LabRecorder's folder, next to `LabRecorder.exe`. `autorun` and `preflight`
+  take its full path from the environment variable `LABRECORDER_CLI`, set in the window that runs them:
+  `$env:LABRECORDER_CLI='C:\LabRecorder\LabRecorderCLI.exe'`. It is not read from `backend/.env`. Without the
+  variable they use the lab PC's path, written in `backend/app/eeg/preflight.py`. `preflight` reports
+  whether the file is found; when it is not, `autorun` prints `MANUAL: …` and the operator records by hand.
 
 ## 7. Check the whole PC
 
