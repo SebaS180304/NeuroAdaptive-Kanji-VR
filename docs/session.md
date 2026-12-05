@@ -87,6 +87,6 @@ participant studied plus 5 never-shown kanji, 20 in all, one at a time. No menu 
 `http://127.0.0.1:5300/final/<participant id>` (the id is in the address of the participant's page).
 The researcher first picks how it is taken (*In person* or *Remote*) and ticks the verbal consent; it
 cannot be redone or edited. For each kanji the participant says whether they know it (*No*, *Not sure*,
-*Yes*) and, with *Not sure* or *Yes*, writes its reading and its meaning. The answers are scored later,
-blind to participant, condition and visit.
+*Yes*) and, with *Not sure* or *Yes*, writes its reading and its meaning. The portal scores each answer as it is saved. The official score is a later blind re-scoring of all
+answers, without participant, condition or visit (see [Study protocol](protocol.md#final-evaluation-visit-4)).
 

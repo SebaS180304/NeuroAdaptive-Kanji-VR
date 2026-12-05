@@ -76,10 +76,13 @@ remotely with verbal consent recorded:
 
 - the **15 kanji they studied** and **5 kanji never shown** to anyone, declared to be about a third
   more complex than the studied ones;
-- for each kanji, first a self-report (*No*, *Not sure*, *Yes*: do you know it?), then the reading and the
-  meaning written freely, in the same format as the visit-1 pre-test;
-- each answer is scored 0–2 (reading and meaning) **blind** to participant, condition and visit, together
-  with the pre-test answers. The never-shown kanji give the empirical chance level.
+- for each kanji, first a self-report (*No*, *Not sure*, *Yes*: do you know it?); with *Not sure* or
+  *Yes*, the reading and the meaning are then written freely, in the same format as the visit-1 pre-test.
+  The evaluation cannot be repeated or edited;
+- the portal scores each answer when it is saved, as in the pre-test, and shows that score to the
+  researcher. The score used in the analysis is a second one: after the last visit, every answer is
+  re-scored 0–2 (reading and meaning) **blind** to participant, condition and visit, together with the
+  pre-test answers. The never-shown kanji give the empirical chance level.
 
 This evaluation was added during the pilot as a protocol amendment, approved in writing by the
 supervisor before any visit 4.
