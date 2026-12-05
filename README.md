@@ -1,31 +1,127 @@
-# NeuroAdaptive VR
+<p align="center">
+  <img src="docs/assets/andon_icon_light.svg" width="96" alt="NeuroAdaptive VR icon: a paper andon lamp with two eyes">
+</p>
 
-Adaptive kanji-learning prototype in Virtual Reality, instrumented with
-behavioral telemetry and EEG. Single repository for the project: Unity
-client, backend and database under one version control tree.
+<h1 align="center">NeuroAdaptive VR</h1>
 
-Status (25 November 2026): **Phase 6 · pilot.** Behaviour adaptation (S7), the
-live EEG path (AURA over LSL, `live.py`, `autorun`, the ICA rule with its
-fallback), the research portal and the live session monitor are built; the
-pilot starts on 26 November 2026. Earlier milestones are kept below as history.
+<p align="center">
+  A virtual-reality kanji lesson that adapts its environment and its help to the learner's attention,<br>
+  using behaviour and, optionally, live EEG.
+</p>
 
-**Developer documentation:** the MkDocs site in `docs/` (install from scratch,
-running a session, the EEG pipeline, the adaptation engine, the data model,
-settings, tests, troubleshooting). Build it with `requirements-docs.txt`; it
-opens offline from `site/index.html`.
+<p align="center">
+  <img alt="Unity 6000.5" src="https://img.shields.io/badge/Unity-6000.5-14171C?logo=unity&logoColor=white">
+  <img alt="Meta Quest 2" src="https://img.shields.io/badge/Meta%20Quest-2-0B6A73?logo=meta&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-0B6A73?logo=fastapi&logoColor=white">
+  <img alt="PostgreSQL 16" src="https://img.shields.io/badge/PostgreSQL-16-0B6A73?logo=postgresql&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-0B6A73?logo=react&logoColor=white">
+  <img alt="Lab Streaming Layer" src="https://img.shields.io/badge/EEG-LSL%20%2B%20AURA%208%20ch-F2A93B">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-14171C">
+  <img alt="Pilot study" src="https://img.shields.io/badge/pilot-6%20participants%2C%2024%20visits-F2A93B">
+</p>
 
-## What is here
+<p align="center">
+  <img src="docs/assets/screenshots/vr_room_esl_high_s7.jpg" width="49%" alt="The VR room at high environmental stimulation, during an adaptive retrieval trial">
+  <img src="docs/assets/screenshots/vr_room_esl_low.jpg" width="49%" alt="The same room at low environmental stimulation">
+</p>
+<p align="center"><sub>The same room at high (left) and low (right) environmental stimulation. The engine moves this level, and the level of help, one step at a time.</sub></p>
+
+## What it is
+
+Many students find it hard to stay focused on an academic task, with or without a formal diagnosis. A
+static lesson gives everyone the same distractions and the same help. NeuroAdaptive VR is a research
+prototype that changes two things, trial by trial, while the learner studies kanji in a traditional
+Japanese room:
+
+- **Environmental stimulation (ESL):** how much the room moves and shows at the edge of the view.
+- **Learning assistance (LAL):** how much help the learner gets during the task.
+
+The kanji themselves never change, so that any effect can be attributed to supporting attention.
+Every decision is made by explainable rules, stored with its reason, and judged afterwards by its outcome.
+
+The study compares three conditions, each one a full visit:
+
+| Condition | What adapts the lesson | EEG |
+| --- | --- | --- |
+| Static | nothing | recorded only |
+| Behaviour-adaptive | behaviour: pace, accuracy, idle time, head turned away, glances at distractors | recorded only |
+| Multimodal-adaptive | behaviour, with the EEG confirming, vetoing or leading a change | used live |
+
+It was built and piloted at Mirai Innovation Research Institute (MIRAI), Osaka, from August to December 2026, with MIRAI's 8-channel AURA EEG cap.
+
+## How it works
+
+<p align="center">
+  <img src="docs/assets/pipeline.svg" width="100%" alt="Pipeline: learner in VR, Unity client, FastAPI backend, PostgreSQL and the research portal; the EEG path goes from the AURA cap over Lab Streaming Layer to LabRecorder and a live EEG process that writes epochs to the database">
+</p>
+
+1. **Unity** runs a nine-stage session (S1–S9): orientation, a system check with synchronisation taps,
+   an EEG baseline, learning (S5), guided practice (S6), 20 adaptive retrieval trials (S7), an immediate
+   post-test (S8) and a closing stage.
+2. Every event goes to the **backend** over a WebSocket. After each S7 answer the backend estimates the
+   learner's state over the last three trials (stable, disengaged, overloaded or underchallenged) against
+   the learner's own S6 practice, and a rule moves ESL or LAL by at most one step.
+3. In the multimodal condition, a **live EEG process** on the same PC reads the cap over Lab Streaming
+   Layer, cuts 5 s epochs, removes eye artefacts with ICA, and turns the Engagement Index and frontal theta
+   into z-scores against S6. The EEG can confirm, veto or lead a decision; with a poor signal the engine
+   falls back to behaviour alone.
+4. **LabRecorder** keeps the raw recording (XDF). After the session, a script re-cuts it, replays the
+   engine on it and runs SQL checks.
+5. The **research portal** shows every session, decision and outcome, and a **live monitor** follows the
+   session on a second screen without being able to change anything.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/vr_s5_derivation.jpg" alt="Learning stage: the kanji for bamboo and its older forms"></td>
+    <td width="50%"><img src="docs/assets/screenshots/vr_s7_hint.jpg" alt="Adaptive retrieval: a reading question with a pictographic hint"></td>
+  </tr>
+  <tr>
+    <td><sub><b>S5, learning.</b> Each kanji grows out of the object it comes from, through its older forms.</sub></td>
+    <td><sub><b>S7, adaptive retrieval.</b> A reading question with the pictographic hint, one of the levels of help.</sub></td>
+  </tr>
+</table>
+
+## Research portal and live monitor
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/portal_session_view_trials_dark.png">
+  <img src="docs/assets/screenshots/portal_session_view_trials_light.png" alt="Session view: where the time went, the adaptations and their outcome, and the timeline of the session">
+</picture>
+<p align="center"><sub>Session view: where the time went, each adaptation with its outcome, and an eight-lane timeline. Data from a demonstration session.</sub></p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/monitor_s7.png" alt="Live session monitor during S7: signal quality per channel, live indices, adaptation decisions, the eight raw channel traces and the event console">
+</p>
+<p align="center"><sub>The live monitor during S7 on the 1920 × 1080 second screen: signal quality per channel, the live indices with each decision, the eight channel traces and the event console.</sub></p>
+
+More screens, including the Learner Profile, are on the [portal page](docs/portal.md).
+
+## Pilot study
+
+A within-subject pilot with six adults with no previous study of Japanese, from 26 November to
+7 December 2026. Each participant did three visits with the cap, one per condition and kanji set in a
+Latin-square order, and a short fourth visit without the cap for delayed retention and a final
+evaluation. Participants are identified only by code, and all their data, including the raw EEG, stays
+on the offline lab PC.
+
+All 18 visits with the cap were valid. In every multimodal session the EEG counted in at least 83 % of
+the decision windows (100 % in five of six), above the pre-registered 60 %. Accuracy was high in all
+three conditions (immediate post-test 91–94 %), a ceiling effect that leaves little room for the
+adaptation to act. The pilot was designed to test feasibility, not to show a learning effect.
+Results, including the final evaluation and the statistical analysis, are in
+[Pilot results](docs/results.md).
+
+## Repository layout
 
 | Folder | Contents |
-|---|---|
-| `backend/` | FastAPI async + SQLAlchemy 2.0 + WebSocket; the adaptation engine (`app/adaptation/`) and the EEG path (`app/eeg/`). See `backend/README.md`. |
-| `dashboard/` | Research portal and live session monitor (React, Vite). See `dashboard/README.md`. |
-| `database/` | `schema.sql` (generated from the database), `ERD.md`, `EVENT_CONTRACT.md` and the verification SQL. See `database/README.md`. |
-| `unity-client/` | Complete Unity 6000.5.10f1 project, Meta Quest 2 over Link. See `unity-client/README.md`. |
-| `tools/` | Offline kanji content tools, in their own container. See `tools/README.md`. |
-| `docs/`, `mkdocs.yml` | The developer documentation site. |
-| `docker-compose.yml` | PostgreSQL 16, backend, portal (nginx) and pgAdmin, all on `127.0.0.1`. |
-| `pgadmin/servers.json` | Preloaded connection for the pgAdmin portal (`http://localhost:8081`). |
+| --- | --- |
+| [`unity-client/`](unity-client/README.md) | Unity 6000.5.10f1 project for Meta Quest 2 over Link, with its Editor test harness |
+| [`backend/`](backend/README.md) | FastAPI, SQLAlchemy 2.0 and Alembic; the adaptation engine (`app/adaptation/`) and the EEG path (`app/eeg/`); pytest |
+| [`dashboard/`](dashboard/README.md) | Research portal and live monitor (React 19, Vite, TanStack Query, Tailwind 4); Vitest and Playwright |
+| [`database/`](database/README.md) | Generated `schema.sql`, entity-relationship diagram, event contract and the read-only checks |
+| [`tools/`](tools/README.md) | Offline kanji content tools (difficulty metrics, seed SQL), in their own container |
+| [`docs/`](docs/index.md), `mkdocs.yml` | The documentation site |
+| `docker-compose.yml` | PostgreSQL 16, backend, portal (nginx) and pgAdmin, all on `127.0.0.1` |
 
 ## Getting started
 
@@ -33,93 +129,48 @@ opens offline from `site/index.html`.
 cp backend/.env.example backend/.env
 docker compose up -d --build
 docker compose exec backend alembic upgrade head
-(cd dashboard && npm ci && npm run build)                     # the portal nginx serves on :5300
-docker compose exec backend python scripts/ws_smoke_test.py   # walking skeleton
-docker compose exec backend pytest                            # whole suite
+(cd dashboard && npm ci && npm run build)          # the portal is served on http://127.0.0.1:5300
+docker compose exec backend python -m pytest -q    # tests run inside the container
 ```
 
-The smoke test and the test suite run **inside the container**: the
-dependencies (`httpx`, `websockets`, `pytest`) are installed there, not in
-the host's Python. Running them from your own shell fails with
-`ModuleNotFoundError`. The EEG path runs on the PC instead, from `backend\.venv`
-(see `docs/install.md`).
+Then open `unity-client/` in Unity Hub. The EEG path runs on the PC, not in Docker, because Lab
+Streaming Layer is local. The full setup, from a clean Windows PC to a recorded session, is in
+[Install from scratch](docs/install.md) and [Running a session](docs/session.md).
 
-A change to `backend/.env` applies with `docker compose up -d backend`, not
-`restart`.
+## Documentation
 
-Then `unity-client/README.md` explains how to open the Unity project and
-run the same round trip from the Editor.
+The documentation site in [`docs/`](docs/index.md) is written for whoever has to install, run or extend
+the system:
 
-## M1 status
+| Page | What it covers |
+| --- | --- |
+| [Overview and architecture](docs/index.md) | Components, data flow, where things are |
+| [Study protocol](docs/protocol.md) | Conditions, visits, stages, measures, ethics and data handling |
+| [Install from scratch](docs/install.md) | Docker stack, portal, the PC side of the EEG path, Unity, AURA, LabRecorder |
+| [Running a session](docs/session.md) | Before, during and after a visit; `autorun`; the live monitor |
+| [Adaptation engine](docs/adaptation.md) | Indicators, estimator, rules, outcomes and the EEG's part |
+| [EEG pipeline](docs/eeg.md) | Streams and clocks, epochs, ICA, the reference, the live and offline cuts |
+| [Research portal](docs/portal.md) | Every screen of the portal and the live monitor |
+| [Data model](docs/data-model.md) | Tables, migrations, event contract |
+| [Settings](docs/env.md), [Tests](docs/testing.md), [Troubleshooting](docs/troubleshooting.md) | Configuration, test suites, known problems |
+| [Pilot results](docs/results.md) | Feasibility, accuracy, retention, final evaluation (aggregates only) |
 
-Committed deliverables: *Unity/Quest configured; FastAPI skeleton;
-WebSocket tested; WAVEX capability validation; initial timestamps.*
+Build it offline with `requirements-docs.txt` (see [Overview](docs/index.md#build-this-site)).
 
-- [x] FastAPI backend, executed and tested against a real PostgreSQL
-- [x] PostgreSQL configured — initial schema and Alembic migrations
-- [x] Unity ↔ backend round trip over WebSocket, with events persisted
-      and their payloads intact
-- [x] Initial telemetry event definition (WS protocol + `session_events`;
-      the full behavioral vocabulary lands in Phase 3)
-- [x] WAVEX capability validation — closed on its documentary axis
-- [ ] The "Quest" half of *Unity/Quest configured*: Meta XR Core SDK,
-      interaction profile, and verification inside the headset
-- [ ] Empirical EEG validation — blocked on having the device in hand
+## Credits
 
-Details in `claude/Evaluacion_Cierre_M1_Fase1.md` and
-`claude/Fase1_Estructura_Tecnica_Estado.md` (Claude Project).
+Built by **Diego Sebastián Ramos Cuevas** as a MIRAI Research Intern, within the International
+Engagement Experience of Tecnológico de Monterrey, under the supervision of **Rafael Hernandez** at
+Mirai Innovation Research Institute. Thanks to the MIRAI EEG staff and to the pilot participants.
 
-## Why the PostgreSQL schema is "initial" rather than complete
+Development used generative AI (Claude, by Anthropic) for code, documentation and project management,
+and ChatGPT for 3D reference images; the 3D models were made for the project. Every rule and decision
+was set by the author, and every change was checked in the headset or on recorded data.
 
-The project proposal assigns the **full schema v1** (with
-`KanjiLearningItem`, trials, EEG, adaptation and learner profile) to
-**M2**, not to Phase 1. What exists today is the minimum base the walking
-skeleton needs — participants, sessions, config snapshot, technical
-validation and a generic event log — shaped so that later phases hang
-their tables on top without breaking anything. Details in
-`database/ERD.md`.
+## License
 
-`session_events` has `event_type VARCHAR(64)` plus `payload JSONB`, both
-indexed, so it absorbs new events without a migration. Phase 2 leans on
-that: it emits its telemetry through the generic log and **does not touch
-the database**; Phase 3 promotes those events into relational tables once
-the vocabulary has been stabilized by real use.
+The code and documentation are released under the [MIT License](LICENSE). The screenshots show test
+participants only.
 
-## Source of truth
-
-Design decisions (Game Flow S0–S10, ESL/LAL, trial types, the eight-phase
-schedule) live in the associated Claude Project ("Neuroadaptative VR Kanji
-Project"): `Anteproyecto_NeuroAdaptive_VR_MIRAI.docx` and
-`NeuroAdaptive_VR_Game_Flow_v1_1_Unity_Design_Specification.docx`. This
-repository implements those decisions; it does not redefine them.
-
-A caveat learned during M1: the Project is the source of truth for
-**design and decisions**, not for the **execution state** of the
-repository. Update the status documents whenever a block of work closes,
-or verify against the repo before a milestone review.
-
-## Phase 5a (Behavior Adaptation), built
-
-In an adaptive session, the backend decides after every S7 answer whether to
-change the environment (ESL) or the assistance (LAL), and sends a `DECISION`
-over the WebSocket. Unity applies it between trials, and three trials later
-the backend classifies the outcome of each change. Code in
-`backend/app/adaptation/` and `unity-client/Assets/Scripts/Networking/AdaptationClient.cs`;
-detailed plan in `claude/Planteamiento_Tecnico_F5a.md`.
-
-## Branch convention
-
-Milestones M1 and M2 ran on `milestone/<milestone>-<short-description>`
-(`milestone/m1-unity-backend-communication`,
-`milestone/m2-static-learning-prototype`). From Phase 3 on, each phase runs
-on `phase/<n>-<short-description>` (`phase/3-behavior-instrumentation`,
-`phase/5a-behavior-adpatation`). The EEG work, the portal and the pilot ran on
-`phase/4-eeg-aura`; the pilot's starting commit is tagged `pilot-start-2026-11-26`.
-Nothing is committed on `main` directly: phases arrive by pull request with a
-merge commit.
-
-## A note on language
-
-Repository documentation is written in English so the work travels beyond
-the team. Design documents in the Claude Project remain in Spanish; the
-specification and the project proposal are in English already.
+Repository documentation is in English. The design documents and the decision log of the project are
+kept outside this repository.

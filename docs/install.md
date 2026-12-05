@@ -65,8 +65,7 @@ for their window: `$env:POSTGRES_HOST='127.0.0.1'`.
 
 - Unity **6000.5.10f1**, opened from Unity Hub on `unity-client/`. Packages and the scene setup:
   `unity-client/README.md`.
-- The headset runs the Editor's Play mode over Meta Quest **Link**. TODO: Sebas, the Link settings used in
-  the lab (cable or Air Link, resolution, refresh rate, Meta Quest app version).
+- The headset runs the Editor's Play mode over Meta Quest **Link with a USB cable** (not Air Link).
 - The scene's `SessionBootstrap` takes the participant code, condition, kanji set and visit in the
   Inspector (never saved in the scene).
 - Unity publishes the LSL stream `UnityMarkers` while the Editor is open. **Reopen Unity before each
@@ -78,8 +77,10 @@ for their window: `$env:POSTGRES_HOST='127.0.0.1'`.
   Montage CH1 Fp1, CH2 F3, CH3 Fz, CH4 F4, CH5 Cz, CH6 P3, CH7 Pz, CH8 P4.
 - Its software publishes the LSL stream `AURA` (type `EEG`) and an empty `AURA_Markers`, with
   **LSL Stream Out** switched on. It publishes no quality or impedance over LSL.
-- On the lab PC the stream reports `source_id` `AURA_COM3`. TODO: Sebas, the COM port and the pairing
-  steps on a new PC.
+- **Pairing on a new PC:** switch the AURA on, then in Windows go to *Settings › Bluetooth & devices ›
+  Add device › Bluetooth*, pick the device named **AURA** and connect it. Windows gives it a COM port,
+  which depends on each cap (on the lab PC the stream reports `source_id` `AURA_COM3`); choose that port
+  in the AURA software.
 - `live.py` and the recorder take only streams of **this PC** (by host name), and exactly one of each name.
 
 ## 6. LabRecorder
@@ -89,7 +90,7 @@ for their window: `$env:POSTGRES_HOST='127.0.0.1'`.
   `preflight` checks that it is found and that the root is writable.
 - The LabRecorder GUI stays open as the manual fallback: if `autorun` prints `MANUAL: …`, the operator
   records by hand into the same path.
-- TODO: Sebas, where `LabRecorderCLI.exe` is installed on a new PC and how it is put on the path.
+- `LabRecorderCLI.exe` comes with LabRecorder. `preflight` reports whether it is found. <!-- dev: add where autorun looks for it (path or setting) -->
 
 ## 7. Check the whole PC
 

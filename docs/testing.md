@@ -10,7 +10,7 @@ Inside the container, where the dependencies are:
 docker compose exec -T -e EEG_LIVE_RULE=current -e EEG_MONITOR_LIVE=false backend python -m pytest -q
 ```
 
-- About 556 tests (25 Nov 2026).
+- About 556 tests (25 Nov 2026). <!-- dev: update the counts before the merge -->
 - Pass the defaults as above. A few `fill_from_xdf` tests read the live rule from the container's
   environment, and fail when `backend/.env` has `ica`.
 - The tests use their own fixtures in the database and clean up after themselves.
