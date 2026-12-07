@@ -2,25 +2,21 @@
 F5a estimator inputs: trial records, S6 profile and window indicators
 (Planteamiento_Tecnico_F5a.md §4.1–4.2, D4, D5, D6).
 
-Pure functions, no database: the recorded sessions of the F3 phase test come
-from tests/fixtures/prueba_fase_f3_events.json (OBS_01 = 87761ce6, OBS_02 =
-e550a567), and the edge cases (time away, environment events, timeouts) from
-small synthetic event lists, since the recorded sessions have no HEAD_AWAY in
-S6/S7 and no DISTRACTOR_INTERACTION yet.
+Pure functions, no database: two scripted sessions come from
+tests/scripted_sessions.py (invented values), and the edge cases (time away,
+environment events, timeouts) from small synthetic event lists, since the
+scripted sessions have no HEAD_AWAY and no DISTRACTOR_INTERACTION.
 """
 
-import json
-from pathlib import Path
 
 import pytest
 
 from app.adaptation.indicators import s7_windows, window_indicators, window_trials
 from app.adaptation.profile import SPREAD_FLOOR, build_profile
 from app.adaptation.trials import S6_STATE, S7_STATE, TrialStreamBuilder, build_trials
+from tests import scripted_sessions as S
 
-FIXTURE = Path(__file__).parent / "fixtures" / "prueba_fase_f3_events.json"
-OBS_01 = "87761ce6-c74d-4e9c-941f-8c3e0d8a64ad"
-OBS_02 = "e550a567-31ba-4b9e-8229-7eefd15360f4"
+SLOW, STEADY = S.SLOW_ERRORS, S.STEADY
 
 T1 = "T1_MEANING_TO_KANJI"
 T2 = "T2_KANJI_TO_MEANING"
@@ -35,11 +31,7 @@ def _clean_test_participants():
 
 @pytest.fixture(scope="module")
 def recorded():
-    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    by_session = {}
-    for event in data["events"]:  # already in arrival order (id)
-        by_session.setdefault(event["session_id"], []).append(event)
-    return {sid: build_trials(events) for sid, events in by_session.items()}
+    return {sid: build_trials(S.events(sid)) for sid in (SLOW, STEADY)}
 
 
 def _by_id(trials):
@@ -83,27 +75,27 @@ def _build(events):
 
 
 def test_recorded_sessions_have_all_answered_trials(recorded):
-    for sid in (OBS_01, OBS_02):
+    for sid in (SLOW, STEADY):
         trials = recorded[sid]
-        assert len(trials) == 52
+        assert len(trials) == 29      # S6 and S7 only
         assert sum(t.phase == "S6" for t in trials) == 9
         assert sum(t.phase == "S7" for t in trials) == 20
-        # Recorded before §2.2: idle comes from TRIAL_COMPLETED.
+        # As recorded before §2.2: idle comes from TRIAL_COMPLETED.
         assert all(t.idle_ms is not None for t in trials if t.phase in ("S6", "S7"))
 
 
 def test_profile_skips_first_s6_trial(recorded):
-    profile = build_profile(recorded[OBS_01])
+    profile = build_profile(recorded[SLOW])
     assert profile.trial_ids[0] == "S6-002"
     assert profile.n_trials == 8
-    assert "S6-001" not in profile.trial_ids  # the 11.8 s outlier (D6)
+    assert "S6-001" not in profile.trial_ids  # the 9.8 s outlier (D6)
 
 
-def test_profile_obs01_references(recorded):
-    profile = build_profile(recorded[OBS_01])
-    # T3 has only 2 valid trials (1947, 4580): it uses the global median.
-    assert profile.rt_ref == {T1: 2313.0, T2: 2197.0, T3: 2275.5}
-    assert profile.rt_ref_global == 2275.5
+def test_profile_slow_references(recorded):
+    profile = build_profile(recorded[SLOW])
+    # T3 has only 2 valid trials (2100, 4200): it uses the global median.
+    assert profile.rt_ref == {T1: 2400.0, T2: 2250.0, T3: 2375.0}
+    assert profile.rt_ref_global == 2375.0
     assert profile.acc_ref == pytest.approx(7 / 8)  # S6-002 wrong
     assert profile.rt_spread == SPREAD_FLOOR  # raw MAD below the floor
     assert profile.rt_spread_raw < SPREAD_FLOOR
@@ -111,18 +103,18 @@ def test_profile_obs01_references(recorded):
     assert profile.reliability == 1.0
 
 
-def test_profile_obs02_references(recorded):
-    profile = build_profile(recorded[OBS_02])
-    assert profile.rt_ref == {T1: 2197.0, T2: 2502.0, T3: 4199.0}   # T2: 2 trials, global
+def test_profile_steady_references(recorded):
+    profile = build_profile(recorded[STEADY])
+    assert profile.rt_ref == {T1: 2200.0, T2: 2550.0, T3: 4100.0}   # T2: 2 trials, global
     assert profile.acc_ref == 1.0
     assert profile.rt_spread == pytest.approx(profile.rt_spread_raw)
     assert profile.rt_spread > SPREAD_FLOOR
-    assert profile.idle_eff_ref == pytest.approx(0.658, abs=0.001)
+    assert profile.idle_eff_ref == pytest.approx(0.636, abs=0.001)
 
 
 def test_recorded_sessions_have_no_away_or_env_signal_in_s6_s7(recorded):
-    """Their HEAD_AWAY episodes are all in S1/S2/S9; no D5 events yet (§4.3)."""
-    for sid in (OBS_01, OBS_02):
+    """No HEAD_AWAY and no D5 events in the scripts (§4.3)."""
+    for sid in (SLOW, STEADY):
         for t in recorded[sid]:
             if t.phase in ("S6", "S7"):
                 assert t.away_ms == 0
@@ -130,32 +122,32 @@ def test_recorded_sessions_have_no_away_or_env_signal_in_s6_s7(recorded):
 
 
 def test_window_is_last_three_s7_trials(recorded):
-    trials = recorded[OBS_01]
+    trials = recorded[SLOW]
     assert [t.trial_id for t in window_trials(trials, "S7-009")] == ["S7-007", "S7-008", "S7-009"]
     assert [t.trial_id for t in window_trials(trials, "S7-002")] == ["S7-001", "S7-002"]
     with pytest.raises(ValueError):
         window_trials(trials, "S6-004")
 
 
-def test_obs01_windows(recorded):
-    trials = recorded[OBS_01]
+def test_slow_windows(recorded):
+    trials = recorded[SLOW]
     profile = build_profile(trials)
     windows = {w.last_trial_id: w for w in s7_windows(trials, profile)}
     assert len(windows) == 20
 
-    # S7-001 (6.4 s wrong) and S7-003 (5.5 s wrong): two slow errors.
+    # S7-001 (7.0 s wrong) and S7-003 (6.1 s wrong): two slow errors.
     w3 = windows["S7-003"]
     assert (w3.n, w3.slow_errors, w3.fast_errors) == (3, 2, 0)
     assert w3.acc_delta == pytest.approx(1 / 3 - 7 / 8)
 
-    # S7-008 / S7-009: errors at 1.55 and 2.05 times the reference (T3 uses
+    # S7-008 / S7-009: errors at 1.64 and 2.11 times the reference (T3 uses
     # the global median: only 2 valid T3 trials in S6). Two slow errors, in
     # S7-009 and again in S7-010: the case §4.3 expects to read as OVERLOADED.
     w9 = windows["S7-009"]
-    assert w9.trial_rt_ratios == pytest.approx((2352 / 2197, 3532 / 2275.5, 4661 / 2275.5))
+    assert w9.trial_rt_ratios == pytest.approx((2300 / 2250, 3900 / 2375, 5000 / 2375))
     assert w9.slow_errors == 2
-    assert w9.rt_ratio == pytest.approx(3532 / 2275.5)
-    assert w9.rt_z == pytest.approx((3532 / 2275.5 - 1) / SPREAD_FLOOR)
+    assert w9.rt_ratio == pytest.approx(3900 / 2375)
+    assert w9.rt_z == pytest.approx((3900 / 2375 - 1) / SPREAD_FLOOR)
     assert windows["S7-010"].slow_errors == 2
     assert windows["S7-008"].slow_errors == 1
 
@@ -164,8 +156,8 @@ def test_obs01_windows(recorded):
     assert windows["S7-016"].slow_errors == 0
 
 
-def test_obs02_windows_never_show_errors(recorded):
-    trials = recorded[OBS_02]
+def test_steady_windows_never_show_errors(recorded):
+    trials = recorded[STEADY]
     profile = build_profile(trials)
     for w in s7_windows(trials, profile):
         assert w.acc_delta == 0.0
@@ -176,7 +168,7 @@ def test_obs02_windows_never_show_errors(recorded):
 
 def test_window_depends_only_on_trials_up_to_it(recorded):
     """Live and replay agree: a window never looks ahead (§2.1, principle 3)."""
-    trials = recorded[OBS_01]
+    trials = recorded[SLOW]
     profile = build_profile(trials)
     for i, t in enumerate(trials):
         if t.phase != "S7":
@@ -188,8 +180,8 @@ def test_window_depends_only_on_trials_up_to_it(recorded):
 
 
 def test_peripheral_during_feedback_counts_for_next_trial(recorded):
-    """OBS_01: the periphery of S7-005 fired 180 ms after its answer."""
-    by_id = _by_id(recorded[OBS_01])
+    """The periphery of S7-005 fires 200 ms after its answer."""
+    by_id = _by_id(recorded[SLOW])
     assert by_id["S7-005"].peripheral_count == 0
     assert by_id["S7-006"].peripheral_count == 1
     assert by_id["S7-011"].peripheral_count == 1  # fired before its answer

@@ -1,21 +1,19 @@
 """
 F5a per-session adaptation state (Planteamiento_Tecnico_F5a.md §2.2): the live
-path that the WebSocket feeds, over the recorded sessions of the F3 phase test
-replayed as if they had been adaptive. No database.
+path that the WebSocket feeds, over the two scripted sessions of
+tests/scripted_sessions.py. No database.
 """
 
 import json
-from pathlib import Path
 
 import pytest
 
 from app.adaptation.estimator import ESTIMATOR_V1
 from app.adaptation.rules import CHANGE_ASSISTANCE, COOLDOWN, NO_CHANGE
 from app.adaptation.state import SessionAdaptationState
+from tests import scripted_sessions as S
 
-FIXTURE = Path(__file__).parent / "fixtures" / "prueba_fase_f3_events.json"
-OBS_01 = "87761ce6-c74d-4e9c-941f-8c3e0d8a64ad"
-OBS_02 = "e550a567-31ba-4b9e-8229-7eefd15360f4"
+SLOW, STEADY = S.SLOW_ERRORS, S.STEADY
 
 
 @pytest.fixture(autouse=True)
@@ -26,32 +24,28 @@ def _clean_test_participants():
 
 @pytest.fixture(scope="module")
 def events():
-    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    out = {}
-    for sid in (OBS_01, OBS_02):
-        out[sid] = sorted((e for e in data["events"] if e["session_id"] == sid), key=lambda e: e["id"])
-    return out
+    return {sid: S.events(sid) for sid in (SLOW, STEADY)}
 
 
 def _feed(condition, evs):
-    state = SessionAdaptationState(condition, ESTIMATOR_V1)    # F3 recordings: the frozen v1 checks
+    state = SessionAdaptationState(condition, ESTIMATOR_V1)    # the frozen v1 checks
     pending = [p for e in evs if (p := state.feed(e["event_type"], e.get("payload") or {})) is not None]
     return state, pending
 
 
 def test_static_never_reaches_the_estimator(events):
-    state, pending = _feed("STATIC", events[OBS_01])
+    state, pending = _feed("STATIC", events[SLOW])
     assert pending == [] and state.engine is None and state.profile is None
 
 
 def test_one_decision_per_answered_s7_trial(events):
-    _, pending = _feed("BEHAVIOR_ADAPTIVE", events[OBS_01])
+    _, pending = _feed("BEHAVIOR_ADAPTIVE", events[SLOW])
     ids = [p.decision.trial_id for p in pending]
     assert ids == [f"S7-{i:03d}" for i in range(1, 21)]
 
 
-def test_obs01_live_path_raises_assistance_at_s7_010(events):
-    _, pending = _feed("BEHAVIOR_ADAPTIVE", events[OBS_01])
+def test_slow_live_path_raises_assistance_at_s7_010(events):
+    _, pending = _feed("BEHAVIOR_ADAPTIVE", events[SLOW])
     d = {p.decision.trial_id: p for p in pending}
     first = next(p for p in pending if p.decision.action != NO_CHANGE)
     assert first.decision.trial_id == "S7-010"
@@ -62,18 +56,18 @@ def test_obs01_live_path_raises_assistance_at_s7_010(events):
 
 
 def test_a_skipped_change_is_corrected_from_the_reported_levels(events):
-    # the recording never applied anything: S7-011 still reports LAL MEDIUM
-    state, _ = _feed("BEHAVIOR_ADAPTIVE", events[OBS_01])
+    # the script never applies anything: S7-011 still reports LAL MEDIUM
+    state, _ = _feed("BEHAVIOR_ADAPTIVE", events[SLOW])
     assert state.engine.lal == "MEDIUM" and state.engine.moved == ()
 
 
-def test_obs02_never_changes(events):
-    _, pending = _feed("BEHAVIOR_ADAPTIVE", events[OBS_02])
+def test_steady_never_changes(events):
+    _, pending = _feed("BEHAVIOR_ADAPTIVE", events[STEADY])
     assert len(pending) == 20 and all(p.decision.action == NO_CHANGE for p in pending)
 
 
 def test_rebuild_gives_the_same_state(events):
-    evs = events[OBS_01]
+    evs = events[SLOW]
     live, pending = _feed("BEHAVIOR_ADAPTIVE", evs)
     cut = next(i for i, e in enumerate(evs) if e["event_type"] == "ANSWER_SELECTED"
                and (e["payload"] or {}).get("trial_id") == "S7-012")
@@ -86,7 +80,7 @@ def test_rebuild_gives_the_same_state(events):
 
 
 def test_decision_event_carries_context_and_latency(events):
-    _, pending = _feed("BEHAVIOR_ADAPTIVE", events[OBS_01])
+    _, pending = _feed("BEHAVIOR_ADAPTIVE", events[SLOW])
     p = next(x for x in pending if x.decision.trial_id == "S7-010").event_payload(12.345)
     for key in ("state", "session_elapsed_ms", "esl", "lal", "trial_id", "trial_sequence"):
         assert key in p
@@ -112,7 +106,7 @@ def _feed_eeg(condition, evs, source):
 
 def test_multimodal_decisions_carry_their_eeg_block(events):
     seen = []
-    _, pending = _feed_eeg("MULTIMODAL_ADAPTIVE", events[OBS_01], lambda *a: seen.append(a) or _low_ei(*a))
+    _, pending = _feed_eeg("MULTIMODAL_ADAPTIVE", events[SLOW], lambda *a: seen.append(a) or _low_ei(*a))
     assert len(pending) == 20 and all(p.decision.version == "rules-v2-mm" for p in pending)
     payload = pending[5].event_payload(1.0)
     assert payload["eeg"]["ei_z"] == -2.0 and payload["rules_version"] == "rules-v2-mm"
@@ -121,7 +115,7 @@ def test_multimodal_decisions_carry_their_eeg_block(events):
 
 
 def test_multimodal_without_a_source_is_unavailable_never_an_error(events):
-    _, pending = _feed_eeg("MULTIMODAL_ADAPTIVE", events[OBS_01], None)
+    _, pending = _feed_eeg("MULTIMODAL_ADAPTIVE", events[SLOW], None)
     assert {p.decision.eeg["effect"] for p in pending} == {"UNAVAILABLE"}
 
 
@@ -129,15 +123,15 @@ def test_multimodal_without_a_source_is_unavailable_never_an_error(events):
 def test_the_other_conditions_never_read_the_eeg(events, condition):
     def boom(*_a):
         raise AssertionError("read the EEG")
-    _, pending = _feed_eeg(condition, events[OBS_01], boom)
+    _, pending = _feed_eeg(condition, events[SLOW], boom)
     assert all(p.decision.eeg is None for p in pending)
 
 
 def test_rebuild_of_a_multimodal_session_decides_as_live(events):
-    live, pending = _feed_eeg("MULTIMODAL_ADAPTIVE", events[OBS_01], _low_ei)
+    live, pending = _feed_eeg("MULTIMODAL_ADAPTIVE", events[SLOW], _low_ei)
     stored = []
     by_trial = {p.decision.trial_id: p for p in pending}
-    for e in events[OBS_01]:
+    for e in events[SLOW]:
         stored.append(e)
         if e["event_type"] == "ANSWER_SELECTED" and (p := by_trial.get((e.get("payload") or {}).get("trial_id"))):
             stored.append({"event_type": "ADAPTATION_DECISION", "payload": p.event_payload(1.0)})

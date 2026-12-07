@@ -3,7 +3,7 @@ S6 calibration profile (Planteamiento_Tecnico_F5a.md §4.1, D6).
 
 Computed once per session when S7 starts, over the S6 trials **without the
 first one** (S6-002…S6-009): the first trial carries the orientation cost of
-the new phase (11.8 s in OBS_01 against ~2.3 s for the rest).
+the new phase (11.8 s in a phase-test session against ~2.3 s for the rest).
 
 | Field | How |
 | --- | --- |
@@ -27,7 +27,7 @@ from app.adaptation.trials import TrialRecord
 
 PROFILE_PHASE = "S6"
 SKIP_FIRST_TRIALS = 1  # D6
-MIN_TRIALS_PER_TYPE = 3  # decided 7 Oct: with 2, one slow S6 trial sets the reference (OBS_01, T3)
+MIN_TRIALS_PER_TYPE = 3  # decided 7 Oct: with 2, one slow S6 trial sets the reference (seen in a phase test, T3)
 SPREAD_FLOOR = 0.15  # D6
 RELIABLE_MIN_TRIALS = 6
 LOW_RELIABILITY = 0.6

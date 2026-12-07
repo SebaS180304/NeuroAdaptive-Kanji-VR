@@ -8,7 +8,6 @@ database.
 """
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -27,6 +26,7 @@ from app.adaptation.estimator import (
     EstimatorResult,
 )
 from app.adaptation.replay import replay
+from tests import scripted_sessions
 from app.adaptation.rules import (
     AT_LIMIT,
     CHANGE_ASSISTANCE,
@@ -46,9 +46,7 @@ from app.adaptation.rules import (
     initial_state,
 )
 
-FIXTURE = Path(__file__).parent / "fixtures" / "prueba_fase_f3_events.json"
-OBS_01 = "87761ce6-c74d-4e9c-941f-8c3e0d8a64ad"
-OBS_02 = "e550a567-31ba-4b9e-8229-7eefd15360f4"
+SLOW, STEADY = scripted_sessions.SLOW_ERRORS, scripted_sessions.STEADY
 
 S7_START = 0
 TRIAL_MS = 7_000        # one trial every 7 s: S7-003 answers at 21 s, past the 20 s window
@@ -289,22 +287,20 @@ def test_same_input_same_decisions():
     assert [x.as_dict() for x in a] == [x.as_dict() for x in b]
 
 
-# -- replay of the recorded sessions -----------------------------------------
+# -- replay of the scripted sessions -----------------------------------------
 
 
 @pytest.fixture(scope="module")
 def decisions():
-    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     out = {}
-    for sid in (OBS_01, OBS_02):
-        events = [e for e in data["events"] if e["session_id"] == sid]
-        _, rows = replay(events, ESTIMATOR_V1)    # F3 recordings: the frozen v1 checks
+    for sid in (SLOW, STEADY):
+        _, rows = replay(scripted_sessions.events(sid), ESTIMATOR_V1)    # the frozen v1 checks
         out[sid] = {row["trial"].trial_id: row["decision"] for row in rows}
     return out
 
 
-def test_obs01_raises_assistance_at_s7_010_and_returns_at_s7_015(decisions):
-    d = decisions[OBS_01]
+def test_slow_raises_assistance_at_s7_010_and_returns_at_s7_015(decisions):
+    d = decisions[SLOW]
     assert d["S7-009"].reason_code == HYSTERESIS                     # first OVERLOADED window
     assert (d["S7-010"].action, d["S7-010"].to_level) == (CHANGE_ASSISTANCE, "HIGH")
     assert d["S7-010"].proactive_cues is True
@@ -317,16 +313,16 @@ def test_obs01_raises_assistance_at_s7_010_and_returns_at_s7_015(decisions):
     assert sum(x.is_change for x in d.values()) == 2
 
 
-def test_obs01_early_overload_is_not_acted_on(decisions):
+def test_slow_early_overload_is_not_acted_on(decisions):
     # S7-001..003 read OVERLOADED, but 1–2 are the initial window and S7-004 is STABLE
-    d = decisions[OBS_01]
+    d = decisions[SLOW]
     assert [d[f"S7-{i:03d}"].reason_code for i in (1, 2)] == [INITIAL_WINDOW] * 2
     assert not any(d[f"S7-{i:03d}"].is_change for i in range(1, 10))
 
 
-def test_obs02_never_changes(decisions):
-    assert not any(x.is_change for x in decisions[OBS_02].values())
-    assert len(decisions[OBS_02]) == 20
+def test_steady_never_changes(decisions):
+    assert not any(x.is_change for x in decisions[STEADY].values())
+    assert len(decisions[STEADY]) == 20
 
 
 # -- rules-v2: UNDERCHALLENGED (D-F6-59) --------------------------------------

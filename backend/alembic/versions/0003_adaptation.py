@@ -18,7 +18,7 @@ What it adds:
 
 Rows stored before the upgrade are projected with database/backfill_projection.sql
 (project_session per session). Verified on 14 Oct against PostgreSQL 16:
-up, down and up again; a synthetic adaptive session built from OBS_01 through
+up, down and up again; a synthetic adaptive session built from a phase-test recording through
 the live estimator projects with no errors, and project_session twice gives
 the same rows.
 """

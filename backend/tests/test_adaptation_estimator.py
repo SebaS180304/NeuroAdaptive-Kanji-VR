@@ -2,14 +2,13 @@
 F5a estimator v1: state, cause and confidence (Planteamiento_Tecnico_F5a.md §4.3)
 and the replay over recorded sessions (§5).
 
-The checks the plan sets on the recorded sessions of the F3 phase test:
-OBS_01 (87761ce6) has to read OVERLOADED at S7-009, with S7-011 and S7-017 on
-their own not enough; OBS_02 (e550a567) has to stay STABLE throughout. The
+The checks the plan sets, on the two scripted sessions of tests/scripted_sessions.py:
+the one with slow errors has to read OVERLOADED at S7-009, with S7-011 and S7-017 on
+their own not enough; the steady one has to stay STABLE throughout. The
 rest are synthetic windows for each cause and for the confidence. No database.
 """
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -30,10 +29,9 @@ from app.adaptation.estimator import (
 from app.adaptation.indicators import WindowIndicators
 from app.adaptation.profile import S6Profile
 from app.adaptation.replay import replay
+from tests import scripted_sessions as S
 
-FIXTURE = Path(__file__).parent / "fixtures" / "prueba_fase_f3_events.json"
-OBS_01 = "87761ce6-c74d-4e9c-941f-8c3e0d8a64ad"
-OBS_02 = "e550a567-31ba-4b9e-8229-7eefd15360f4"
+SLOW, STEADY = S.SLOW_ERRORS, S.STEADY
 
 
 @pytest.fixture(autouse=True)
@@ -44,40 +42,38 @@ def _clean_test_participants():
 
 @pytest.fixture(scope="module")
 def replays():
-    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     out = {}
-    for sid in (OBS_01, OBS_02):
-        events = [e for e in data["events"] if e["session_id"] == sid]
-        _, rows = replay(events, ESTIMATOR_V1)    # F3 recordings: the frozen v1 checks
+    for sid in (SLOW, STEADY):
+        _, rows = replay(S.events(sid), ESTIMATOR_V1)    # the frozen v1 checks
         out[sid] = {row["trial"].trial_id: row["result"] for row in rows}
     return out
 
 
-# -- recorded sessions -------------------------------------------------------
+# -- scripted sessions -------------------------------------------------------
 
 
-def test_obs01_overloaded_at_s7_009(replays):
-    r = replays[OBS_01]
+def test_slow_overloaded_at_s7_009(replays):
+    r = replays[SLOW]
     assert r["S7-009"].state == OVERLOADED
     assert "slow_errors" in [c.name for c in r["S7-009"].evidence]
     assert r["S7-009"].confidence >= 0.5
     assert r["S7-010"].state == OVERLOADED   # the second window: hysteresis can act here
 
 
-def test_obs01_isolated_errors_are_not_enough(replays):
-    r = replays[OBS_01]
+def test_slow_isolated_errors_are_not_enough(replays):
+    r = replays[SLOW]
     assert r["S7-008"].state == STABLE        # one slow error
     assert r["S7-017"].state == STABLE        # one error plus idle
     assert r["S7-012"].state == STABLE        # S7-011 has left the window's slow pair
 
 
-def test_obs02_always_stable(replays):
-    assert {res.state for res in replays[OBS_02].values()} == {STABLE}
+def test_steady_always_stable(replays):
+    assert {res.state for res in replays[STEADY].values()} == {STABLE}
 
 
 def test_replay_gives_one_result_per_s7_trial(replays):
-    assert len(replays[OBS_01]) == 20 and len(replays[OBS_02]) == 20
-    assert all(res.version == "behavior-v1" for res in replays[OBS_01].values())
+    assert len(replays[SLOW]) == 20 and len(replays[STEADY]) == 20
+    assert all(res.version == "behavior-v1" for res in replays[SLOW].values())
 
 
 # -- synthetic windows -------------------------------------------------------
@@ -168,7 +164,7 @@ def test_result_serialises_for_the_decision_record():
 
 # -- behavior-v2: UNDERCHALLENGED (D-F6-59) ----------------------------------
 
-QUICK = dict(rt_ratio=0.79, trial_rt_ratios=(0.79,) * 3)                 # MANU, 678b7806
+QUICK = dict(rt_ratio=0.79, trial_rt_ratios=(0.79,) * 3)                 # a quick learner with no errors
 QUIET = dict(peripheral_count=1, orienting_count=0, orienting_rate=0.0)  # a peripheral, no look
 
 

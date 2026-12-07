@@ -5,13 +5,12 @@ have it either. Without a source the replay is the one it always was. No databas
 """
 
 import json
-from pathlib import Path
 
 import pytest
 
 from app.adaptation import replay
+from tests import scripted_sessions as S
 
-FIXTURE = Path(__file__).parent / "fixtures" / "prueba_fase_f3_events.json"
 COUNTED = {"counted": True, "non_poor": 4, "clean_s": 9.0,
            "z": {"engagement_index": 0.1, "theta_fz": 0.2, "alpha_parietal": 0.3, "theta_beta": 0.0}}
 
@@ -23,12 +22,20 @@ def _clean_test_participants():
 
 
 def _events() -> list[dict]:
-    return replay.load_from_file(FIXTURE, "87761ce6")
+    return S.events(S.SLOW_ERRORS)
 
 
 def _status(after_id: float, status: str, elapsed_ms: int) -> dict:
-    return {"id": after_id, "session_id": "87761ce6", "event_type": "EEG_STATUS",
+    return {"id": after_id, "session_id": S.SLOW_ERRORS, "event_type": "EEG_STATUS",
             "payload": {"status": status, "session_elapsed_ms": elapsed_ms}}
+
+
+def test_an_exported_file_is_read_by_session_prefix(tmp_path) -> None:
+    path = tmp_path / "events.json"
+    path.write_text(json.dumps({"events": S.events(S.STEADY) + _events()}), encoding="utf-8")
+    assert replay.load_from_file(path, S.SLOW_ERRORS[:36]) == _events()
+    with pytest.raises(SystemExit):
+        replay.load_from_file(path, "5c21a000")       # both sessions start like this
 
 
 def test_without_an_eeg_source_no_decision_has_an_eeg_block() -> None:

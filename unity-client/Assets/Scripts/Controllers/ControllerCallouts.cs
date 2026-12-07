@@ -18,7 +18,7 @@ namespace NeuroAdaptiveVR.Controllers
     /// and restores the original when hidden. ControllerAnimator only moves
     /// transforms, so the trigger keeps its press animation while lit.
     ///
-    /// The Menu button (5 October, phase test F3). OBS_02 found its marking
+    /// The Menu button (5 October, phase test F3). A participant found its marking
     /// confusing; the text was fine. On the XRI model the button is a 6 mm dot
     /// next to the face buttons, lit in the same blue as the trigger, with a
     /// label off to the side whose line crossed the face buttons. Now it has its
