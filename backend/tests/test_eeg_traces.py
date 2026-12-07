@@ -1,5 +1,5 @@
 """
-TR1 (tasks/plan.md; D-F6-293 (5), D-F6-297 (2), D-F6-301 (5)): the monitor's 8-channel traces. A causal filter with its
+TR1 (D-F6-293 (5), D-F6-297 (2), D-F6-301 (5)): the monitor's 8-channel traces. A causal filter with its
 state kept between pieces, min/max per 40 ms bin and the µV RMS of the last second. Pure; no database.
 """
 

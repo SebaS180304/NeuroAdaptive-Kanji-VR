@@ -1,5 +1,5 @@
 """
-X1b (tasks/todo.md): app/eeg/live.py, the pure part. The buffer cuts each finished epoch once, on the session's
+X1b: app/eeg/live.py, the pure part. The buffer cuts each finished epoch once, on the session's
 grid, with the S3 offset (D-F6-173), and only when the zero-phase filter has signal after it. No LSL, no database.
 """
 

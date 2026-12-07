@@ -1,5 +1,5 @@
 """
-X2 (tasks/todo.md): replay.py with the EEG. Every S7 decision gets the window an eeg source gives (from an XDF:
+X2: replay.py with the EEG. Every S7 decision gets the window an eeg source gives (from an XDF:
 the epochs cut as live.py cuts them, D-F6-171), except while EEG_STATUS said the process was down, as live did not
 have it either. Without a source the replay is the one it always was. No database.
 """

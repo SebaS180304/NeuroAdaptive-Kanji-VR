@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
-// Checkpoint C (tasks/todo.md): a real BEHAVIOR_ADAPTIVE F5a session can be rebuilt on
+// Checkpoint C: a real BEHAVIOR_ADAPTIVE F5a session can be rebuilt on
 // screen without pgAdmin, and what the screen shows matches verify_projection and
 // verify_adaptation (0 discrepancies). Runs on every completed BEHAVIOR_ADAPTIVE session
 // in the database, comparing the screen with SQL, not with the API it is built on.

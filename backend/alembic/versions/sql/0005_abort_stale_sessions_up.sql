@@ -3,7 +3,7 @@
 -- is older than p_idle is set to ABORTED. Returns how many sessions changed.
 -- The backend runs it at startup and every 5 minutes (app/services/stale_sessions.py).
 -- 30 minutes by default: the longest gap between two events in a normal completed
--- session was 1.8 min on 17 Oct (tasks/plan.md). PATCH /sessions/{id}/state never
+-- session was 1.8 min on 17 Oct. PATCH /sessions/{id}/state never
 -- takes a session out of ABORTED, so a late event does not revert it.
 
 CREATE FUNCTION abort_stale_sessions(p_idle interval DEFAULT interval '30 minutes')

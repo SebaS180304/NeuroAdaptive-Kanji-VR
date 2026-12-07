@@ -136,13 +136,13 @@ produce exactly that verified DDL. It has since been applied for real:
 `alembic upgrade head` runs in the Docker environment and the four backend
 tests pass against the resulting database.
 
-`verify_m1.sql` holds the milestone verification queries and runs clean
-against this schema. Two bugs in it were fixed on 7 September 2026: it
+The M1 milestone verification queries ran clean
+against this schema. Two bugs in them were fixed on 7 September 2026: they
 referenced a `server_timestamp` column that never existed (the real name is
-`server_received_at`), and it computed the clock offset with
+`server_received_at`), and they computed the clock offset with
 `EXTRACT(MILLISECOND FROM ...)`, which returns only the seconds-and-
 milliseconds field of an interval and silently discards minutes — a
-1 min 200 ms offset was reported as 200. It now uses
+1 min 200 ms offset was reported as 200. They then used
 `EXTRACT(EPOCH FROM ...) * 1000`.
 
 ## Schema v1 — Phase 3, migration 0002
@@ -154,8 +154,8 @@ expression index on `payload->>'trial_id'`.
 **`session_events` stays the source of truth.** Every table below except
 `kanji_items` is a projection of it, rebuilt by `project_session(session_id)`
 and kept current by `project_event(event_id)`, which the backend calls after
-storing each event. Both are PL/pgSQL, in the migration, so the backend, the
-backfill (`backfill_projection.sql`) and pgAdmin run the same code. A row
+storing each event. Both are PL/pgSQL, in the migration, so the backend
+and pgAdmin run the same code. A row
 always keeps the id of the event it came from; a failure never loses the event
 and is logged in `projection_errors`. `verify_projection.sql` checks tables
 against events.
@@ -244,8 +244,7 @@ after it), `learner_state`, `decision_confidence`, `decision_action`,
 `decision_reason`, `decision_latency_ms` and `adaptation_result`.
 `verify_adaptation.sql` checks the loop: STATIC without decisions, one decision
 per answered adaptive S7 trial, every APPLIED between its two trials, the D9
-window and the latency. `check_loop.sql` lists the latest adaptive session's
-decisions, applies, D9 cues and O4 outcomes, for a look after a headset run.
+window and the latency.
 
 ## Kanji pre-test — migration 0004
 

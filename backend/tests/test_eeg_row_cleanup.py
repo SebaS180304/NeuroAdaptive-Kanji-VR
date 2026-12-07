@@ -1,5 +1,5 @@
 """
-E0 (tasks/plan.md, Thu 19; D-F6-258 (2), D-F6-260 (1)): the eeg_sessions row is still written when the session is
+E0 (Thu 19; D-F6-258 (2), D-F6-260 (1)): the eeg_sessions row is still written when the session is
 created (autorun, AU2's recording and s3watch hang on it), and the backend deletes it when the session ends
 (COMPLETED or ABORTED) without having entered S3. A short visit (S1 → block R → S9) ends with no row; a full session
 keeps it; a session aborted in S2 loses it.

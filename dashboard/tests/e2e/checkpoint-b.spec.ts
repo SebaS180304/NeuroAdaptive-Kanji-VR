@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
-// Checkpoint B (tasks/todo.md): the pre-test feeds the VR loop. A participant pre-tested in
+// Checkpoint B: the pre-test feeds the VR loop. A participant pre-tested in
 // the portal runs Unity with their effective set, and sets B and C assemble from real
 // segments. Checked on the headset sessions in the database, not on fixtures.
 

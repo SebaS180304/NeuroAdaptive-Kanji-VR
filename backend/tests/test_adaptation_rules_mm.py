@@ -1,5 +1,5 @@
 """
-T2 (tasks/todo.md, Tue 10): rules-v2-mm, the branch of decide() taken only with an EEG window
+T2 (Tue 10): rules-v2-mm, the branch of decide() taken only with an EEG window
 (Reevaluacion_EEG_Justificacion.md §3.3, D-F6-128, D-F6-174). Without one, decide() is rules-v2 untouched:
 test_adaptation_rules.py and the byte-identical replay check that.
 """

@@ -1,5 +1,5 @@
 """
-Read-only research router for the dashboard (tasks/plan.md, Task 1.4 onwards).
+Read-only research router for the dashboard (Task 1.4 onwards).
 
 GET /research/participants (V1.11): one row per participant. Three participants
 cover the three pre-test states; the completed one has two sessions, the last of

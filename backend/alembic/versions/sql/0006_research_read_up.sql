@@ -1,5 +1,5 @@
 -- NeuroAdaptive VR -- research portal, read side -- migration 0006 (up)
--- Read-only SQL for the /research router (tasks/plan.md, Task 0.3):
+-- Read-only SQL for the /research router (Task 0.3):
 --   v_session_overview   one row per session (projection status, counts, accuracy)
 --   v_projection_errors  projection_errors plus the session time of the failed event
 --   verify_*_fn()        the checks of database/verify_*.sql as functions that return one
@@ -398,7 +398,7 @@ WHERE obs.granted <> ARRAY(SELECT c FROM unnest(spec.expected) c ORDER BY c)
 $$;
 
 -- ---------------------------------------------------------------------
--- verify_assembly_fn -- database/verify_assembly_v1.sql, checks 0 and 3
+-- verify_assembly_fn -- the guided assembly checks 0 and 3
 -- ---------------------------------------------------------------------
 -- NULL: the most recent session, as the script.
 CREATE FUNCTION verify_assembly_fn(p_session uuid DEFAULT NULL)
@@ -442,7 +442,7 @@ WHERE NOT EXISTS (SELECT 1 FROM assemblies d
 $$;
 
 -- ---------------------------------------------------------------------
--- verify_reproducibility_fn -- database/verify_reproducibility_v1.sql, checks 0, 2, 4, 6, 7
+-- verify_reproducibility_fn -- the reproducibility checks 0, 2, 4, 6, 7
 -- ---------------------------------------------------------------------
 -- NULL: the most recent session with a trial block, as the script. The session is
 -- compared with the most recent OTHER session that shares its seed_raw and kanji set;

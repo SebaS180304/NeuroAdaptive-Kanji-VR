@@ -309,7 +309,7 @@ neighbour of the one actually looked at (the eyes do the last few degrees):
 use it to read a session, not as a statistic.
 
 Projected into `distractor_interactions` since migration `0003` (14 October).
-Rows stored before it are projected by `database/backfill_projection.sql`.
+Rows stored before it are projected by calling `project_session()` for their session.
 
 ### 5.12 The adaptation loop (F5a — since 13 October)
 
@@ -688,7 +688,7 @@ of §5.12, written since 13 October, are now projected: `ADAPTATION_DECISION` in
 `distractor_interactions`, `cue_trigger` / `proactive_index` onto `trials`, and
 the idle fields are read from `ANSWER_SELECTED` too. `trial_timeline` gains the
 decision, the D5 counts and the D9 fields at the end of its columns. No field
-changes; rows stored before the migration need `backfill_projection.sql`.
+changes; rows stored before the migration need `project_session()` run for their session.
 Outside this contract: a WebSocket reconnect is recorded as a
 `VALIDATION_EVENT` `UNITY_BACKEND_WS` with status `WARNING` and
 `detail.event = "RECONNECTED"`; events produced while disconnected are queued and

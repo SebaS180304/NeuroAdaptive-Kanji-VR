@@ -1,5 +1,5 @@
 """
-F4 S3 (tasks/todo.md, M6): app/eeg/window.py, whether the EEG counts in a decision window and its z.
+F4 S3 (M6): app/eeg/window.py, whether the EEG counts in a decision window and its z.
 D-F6-127 (P7), D-F6-151 (15 s), D-F6-162 (by the centre, union), D-F6-172 (finished epochs), D-F6-177 (ends at the answer).
 """
 

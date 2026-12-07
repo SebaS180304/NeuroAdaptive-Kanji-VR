@@ -1,5 +1,5 @@
 """
-BR1 (tasks/plan.md): the data path of block R (D-F6-125, D-F6-190, D-F6-223). A session of visit >= 2 stores
+BR1: the data path of block R (D-F6-125, D-F6-190, D-F6-223). A session of visit >= 2 stores
 which session it evaluates (deduced: the participant's last COMPLETED session of the previous visit; or given),
 and block R's answers are stored and projected without ever reaching the engine.
 """

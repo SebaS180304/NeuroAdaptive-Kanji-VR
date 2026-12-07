@@ -1,5 +1,5 @@
 """
-CH1a (tasks/plan.md, Thu 19): epochs.persistently_bad, the persistently bad channel of D-F6-216 with D-F6-224:
+CH1a (Thu 19): epochs.persistently_bad, the persistently bad channel of D-F6-216 with D-F6-224:
 > 20 % of a channel's samples over 100 µV in 2 consecutive 30 s bins, bins from the grid origin, ±1 s around each
 SYNC_TAP left out of the count, Fp1 never (D-F6-75).
 """

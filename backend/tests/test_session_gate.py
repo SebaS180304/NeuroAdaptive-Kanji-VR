@@ -1,5 +1,5 @@
 """
-Sessions require the kanji pre-test (tasks/plan.md, Task 1.7): no session is
+Sessions require the kanji pre-test (Task 1.7): no session is
 created for a participant whose pre-test is not complete, on any visit, and a
 session reports its effective kanji set, each substitute in its original's place.
 """

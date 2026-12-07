@@ -1,5 +1,5 @@
 """
-Learner Profile v1 (Plan_Fase6.md §4, D-F6-2 and D-F6-3; tasks/plan.md).
+Learner Profile v1 (Plan_Fase6.md §4, D-F6-2 and D-F6-3).
 
 One ``learner_profiles`` row per participant (migration 0007), rebuilt from
 ``session_events`` and the schema. Only COMPLETED sessions count: an ABORTED one

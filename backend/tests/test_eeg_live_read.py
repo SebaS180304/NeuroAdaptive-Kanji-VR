@@ -1,5 +1,5 @@
 """
-X1 (tasks/todo.md): the backend reads the live epochs at an S7 answer of MULTIMODAL_ADAPTIVE (D-F6-171) and gives
+X1: the backend reads the live epochs at an S7 answer of MULTIMODAL_ADAPTIVE (D-F6-171) and gives
 window.py the window that ends at the answer (D-F6-172, D-F6-177). Needs the database, like test_eeg_reference.
 """
 

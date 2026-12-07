@@ -1,5 +1,5 @@
 """
-F2c (tasks/plan.md, Fri 6): app/eeg/sync.py. Offset and drift of the sync test (F4 §2.4, D-F6-150)
+F2c (Fri 6): app/eeg/sync.py. Offset and drift of the sync test (F4 §2.4, D-F6-150)
 into eeg_sessions (D-F6-157), with the clear-peak rule and the detail column of D-F6-159 (0012).
 """
 

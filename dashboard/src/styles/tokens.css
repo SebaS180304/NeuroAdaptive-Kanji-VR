@@ -1,7 +1,6 @@
 /*
- * Design tokens, v1 (approved Oct 16 2026). Exact values from
- * .claude/skills/research-dashboard-conventions/references/design-system.md;
- * if the Design System artifact changes, that file changes first, then this one.
+ * Design tokens, v1 (approved Oct 16 2026). Exact values from the project's
+ * Design System; if it changes, this file changes with it.
  * Light is the default; dark applies with [data-theme="dark"], or with
  * prefers-color-scheme: dark unless [data-theme="light"]. The attribute also
  * works on any element, so one page can show both themes (the tokens page).

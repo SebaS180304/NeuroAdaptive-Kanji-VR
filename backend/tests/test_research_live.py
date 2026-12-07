@@ -1,5 +1,5 @@
 """
-M1a (tasks/plan.md, Thu 19; D-F6-231, D-F6-234, D-F6-247, D-F6-254): the live monitor's read endpoint.
+M1a (Thu 19; D-F6-231, D-F6-234, D-F6-247, D-F6-254): the live monitor's read endpoint.
 GET /research/sessions/{id}/live gives one snapshot of what the database already holds (V1.13): top bar, sync,
 live indices (the word from the last decision's z, the per-epoch trace against the reference), decisions, the event
 console and system lines. The per-channel figures (M1b) are null until live.py writes them. GET /research/live/current

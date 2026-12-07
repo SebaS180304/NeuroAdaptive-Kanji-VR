@@ -6,7 +6,7 @@ import { Notice, OfflineNotice } from '@/components/Notice'
 
 // V1.10 Register, artboard *V1.10 Register*: a centered form with no rail. Part 1 is
 // the researcher's, Part 2 the participant's; one POST saves both, with no edit after.
-// Options approved by Sebas on Oct 17 (tasks/plan.md); "Prefer not to answer" is null.
+// Options approved by Sebas on Oct 17; "Prefer not to answer" is null.
 
 type Create = Schemas['ParticipantCreate']
 type Created = Schemas['ParticipantRead']

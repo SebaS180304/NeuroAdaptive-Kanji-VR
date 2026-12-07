@@ -1,5 +1,5 @@
 """
-O2 (tasks/plan.md, Thu 19): option (2) of D-F6-242, off live (D-F6-246). The task sounds of S6–S8 (select and result)
+O2 (Thu 19): option (2) of D-F6-242, off live (D-F6-246). The task sounds of S6–S8 (select and result)
 are no longer trimmed; the stage sound and S5's AUDIO_ONSET stay trimmed (D-F6-255 (1)). A window with >= 1.5 x S6's
 sound density neither confirms UNDERCHALLENGED nor leads (D-F6-147 (2)). The current rule stays byte-identical.
 """

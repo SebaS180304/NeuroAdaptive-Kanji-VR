@@ -11,7 +11,7 @@ CREATE TABLE learner_profiles (
     computed_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     -- The COMPLETED sessions the profile covers, oldest first.
     session_ids     UUID[]      NOT NULL DEFAULT '{}',
-    -- calibrations, adaptations, trend (tasks/plan.md).
+    -- calibrations, adaptations, trend.
     profile         JSONB       NOT NULL,
     PRIMARY KEY (participant_id, profile_version)
 );

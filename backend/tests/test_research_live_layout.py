@@ -1,5 +1,5 @@
 """
-D-F6-344 and D-F6-345 (tasks/plan.md, Tue 1 Dec): the monitor's layout with traces on and the indices where the EEG
+D-F6-344 and D-F6-345 (Tue 1 Dec): the monitor's layout with traces on and the indices where the EEG
 does not decide. Two switches, both off by default: MONITOR_LAYOUT_TR adds `layout` with B1 (the EEG status line,
 Contenido_UI_Monitor_Indices.md §8.7); MONITOR_INDICES_NO_EEG adds, in BEHAVIOR_ADAPTIVE and STATIC, `decides` and the
 z of each 3-trial window, computed read-only with window.evaluate. Off, the snapshot is the one of before.

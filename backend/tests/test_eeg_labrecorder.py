@@ -1,5 +1,5 @@
 """
-F4 S2 (tasks/plan.md, L5): LabRecorder by its remote control socket gives every
+F4 S2 (L5): LabRecorder by its remote control socket gives every
 session one XDF with a unique name (P9 of D-F6-127). A fake LabRecorder listens here.
 """
 
