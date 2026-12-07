@@ -1,9 +1,9 @@
 # Pilot results
 
 !!! note "Status"
-    Final, 7 December 2026: all 24 visits, the final evaluation and the frozen exploratory analysis.
-    The EEG-and-performance part of the analysis is added when its per-window table is built. Only
-    aggregates are reported here; no individual participant appears.
+    Final, 7 December 2026: all 24 visits, the final evaluation, the frozen exploratory analysis and a
+    post hoc look at attention signals by condition. Only aggregates are reported here; no individual
+    participant appears.
 
 ## What was run
 
@@ -106,7 +106,50 @@ between conditions, and a non-significant result is reported as such.
   in the three trials after a change minus the three before was −0.02, against +0.02 after decisions
   with no change (permutation p = 0.58).
 
-<!-- PM: EEG and performance (§7 of the analysis plan) is added when the per-window table is built. -->
+### EEG and the next trial (multimodal sessions)
+
+In the six multimodal sessions, the EEG of each decision window (replayed from the recordings with the
+pilot's rules; 111 window–next-trial pairs) did not predict the next S7 trial:
+
+| Index | Next response time, per 1 z (95 % CI) | Next answer correct |
+| --- | --- | --- |
+| Engagement Index | +8 % (−11 to +31 %), p = 0.42 | no relation |
+| Theta at Fz | −10 % (−21 to +2 %), p = 0.11 | slightly more errors after higher theta (11 errors in all) |
+
+A link between higher theta and faster, less accurate answers appeared in two of six sensitivity
+analyses only, and disappeared over all 18 visits (−3 %, p = 0.50). The pilot cannot confirm it. Live
+and replayed windows agreed within 0.07 z except in one session.
+
+## Attention signals by condition (post hoc)
+
+Added after the learning results were known, as an exploratory question: **did attention hold better in
+the adaptive conditions?** Each session's adaptive block (S7) is compared with the same person's
+practice block (S6), which is identical in all conditions, so cap placement between visits does not
+matter. Indices per 5 s epoch, from the recordings, in natural log; non-POOR epochs only.
+
+| S7 relative to S6 | Static | Behaviour-adaptive | Multimodal-adaptive | Adaptive vs static, exact permutation |
+| --- | --- | --- | --- | --- |
+| Engagement Index, level | +3 % | −5 % | −3 % | p = 0.16 |
+| Theta at Fz, level | 0 % | +8 % | +7 % | p = 0.29 |
+| Workload θFz / parietal α, level | −4 % | −4 % | −6 % | p = 0.93 |
+| θ/β, level | −3 % | +4 % | +2 % | p = 0.33 |
+| Parietal α, change per minute of S7 | +25 % | −4 % | +7 % | p = 0.04 |
+| Engagement Index, change per minute | +7 % | −1 % | +3 % | p = 0.27 |
+| Response-time variability (CV), S7 | 0.61 | 0.64 | 0.70 | p = 0.27 |
+| Share of each trial without interaction, S7 | 42 % | 60 % | 57 % | p = 0.005 |
+
+- **No consistent difference.** Of 15 EEG comparisons (5 indices × level in S7, level in S8, slope in
+  S7), one is below 0.05, about what chance alone produces. Excluding the 10 s after each environment
+  or assistance change, or using the eyes-open baseline instead of S6, does not change this.
+- **The one pattern worth testing:** in the static condition, parietal α rose during the block, a
+  classic sign of attention drifting, while it stayed nearly flat in the adaptive conditions. The
+  Engagement Index does not show the same pattern, and environment changes can move α by themselves.
+- **Behaviour:** people spent more of each trial without interacting in the adaptive conditions, with no
+  difference in response time; that can be thinking or drifting. Head turned away and sustained looks
+  at distractors were absent in S6–S8 in every session, so they could not be compared.
+- An epoch-level mixed model (participant as random effect, number of task sounds and environment level
+  as covariates) points the same ways, but overlapping epochs make it anticonservative; the person-level
+  permutation tests are the ones reported.
 
 Declared: the intervals from visit 3 to visit 4 were 1–2 days in one group and about 4 days in the
 other; the researcher saw the portal's automatic scoring on screen during visit 4; one answer was saved
