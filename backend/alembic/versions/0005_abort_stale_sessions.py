@@ -5,7 +5,7 @@ Revises: 0004
 Create Date: 2026-10-17
 
 Same pattern as 0002-0004: the SQL lives in sql/0005_abort_stale_sessions_up.sql and
-sql/0005_abort_stale_sessions_down.sql and runs as is. Design: tasks/plan.md, Task 0.2.
+sql/0005_abort_stale_sessions_down.sql and runs as is.
 """
 
 from pathlib import Path

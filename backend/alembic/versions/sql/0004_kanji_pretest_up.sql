@@ -5,7 +5,7 @@
 --   * kanji_pretest_responses  one row per participant x kanji asked
 --   * kanji_substitutions      the result, written once when the pre-test ends
 --   * participants.pretest_completed_at  set in that same transaction; no
---     session is created while it is NULL (tasks/plan.md, decided 16 Oct)
+--     session is created while it is NULL (decided 16 Oct)
 -- Not a projection of session_events: the pre-test runs before any session.
 -- =====================================================================
 

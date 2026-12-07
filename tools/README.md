@@ -25,7 +25,7 @@ by hand, and exists in exactly one place.**
 
 It is not produced here and copied into Unity — it is written directly where
 Unity reads it. Two copies of the same fact is the failure this project has hit
-five times: three stale documents in August, `verify_m1.sql` querying a column
+five times: three stale documents in August, a verification script querying a column
 that never existed, the game flow enum serialized two ways, and on 9 September a
 `state` and a `lal` that each existed twice and disagreed.
 

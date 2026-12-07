@@ -12,9 +12,9 @@ const base: Row = {
   last_session_at: null, last_session_accuracy: null, previous_japanese_experience: null, flagged_count: null,
 }
 const ROWS: Row[] = [
-  { ...base, id: 'p1', external_code: 'P01' },
-  { ...base, id: 'p2', external_code: 'P02', pretest_status: 'IN_PROGRESS', pretest_answered: 4 },
-  { ...base, id: 'p3', external_code: 'P03', pretest_status: 'COMPLETED', pretest_answered: 18,
+  { ...base, id: 'p1', external_code: 'T01' },
+  { ...base, id: 'p2', external_code: 'T02', pretest_status: 'IN_PROGRESS', pretest_answered: 4 },
+  { ...base, id: 'p3', external_code: 'T03', pretest_status: 'COMPLETED', pretest_answered: 18,
     pretest_completed_at: '2026-10-12T05:00:00Z', flagged_count: 0 },
 ]
 
@@ -25,12 +25,15 @@ describe('pre-test, pick a participant (V1.10)', () => {
     mockApi({ 'GET /api/research/participants': () => json(ROWS) })
     renderApp('/pretest')
     const table = await screen.findByRole('table')
-    const action = (code: string) => within(within(table).getByRole('row', { name: new RegExp(code) })).getByRole('link')
-    expect(action('P01')).toHaveTextContent('Start')
-    expect(action('P01')).toHaveAttribute('href', '/pretest/p1')
-    expect(action('P02')).toHaveTextContent('Resume')
-    expect(within(table).getByRole('row', { name: /P02/ })).toHaveTextContent('In progress, 4 answered')
-    expect(action('P03')).toHaveTextContent('View result')
+    const action = (code: string) => within(within(table).getByRole('row', { name: new RegExp(code) })).getByRole('link', { name: /Start|Resume|View result/ })
+    expect(action('T01')).toHaveTextContent('Start')
+    expect(action('T01')).toHaveAttribute('href', '/pretest/p1')
+    expect(action('T02')).toHaveTextContent('Resume')
+    expect(within(table).getByRole('row', { name: /T02/ })).toHaveTextContent('In progress, 4 answered')
+    expect(action('T03')).toHaveTextContent('View result')
+    // Only a completed pre-test offers the final evaluation (D-F6-377 (1)).
+    expect(within(table).getAllByRole('link', { name: 'Final evaluation' })).toHaveLength(1)
+    expect(within(table).getByRole('link', { name: 'Final evaluation' })).toHaveAttribute('href', '/final/p3')
     expect(screen.getByRole('link', { name: 'Register a participant' })).toHaveAttribute('href', '/pretest/register')
   })
 

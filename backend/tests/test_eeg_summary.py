@@ -1,23 +1,23 @@
 from app.eeg import summary
 
-# Cut from verify_eeg.sql and verify_adaptation.sql on T01 (0077f47d), 18 Nov
+# Cut from verify_eeg.sql and verify_adaptation.sql on a T01 session of 18 Nov (id replaced by an invented one)
 EEG = """CREATE VIEW
 == 2 · Sync (F4 §2.4): robust spread <= 50 ms
  session  | offset_ms | robust_spread_ms | offset_check | spread_check
 ----------+-----------+------------------+--------------+-------------
- 0077f47d |      35.7 |              7.9 | ok           | ok
+ 0a1b2c3d |      35.7 |              7.9 | ok           | ok
 (1 row)
 
 == 5 · S7 windows where the EEG counts (A-7 asks >= 60 %)
  session  | windows | eeg_counts | pct | check
 ----------+---------+------------+-----+-------
- 0077f47d |      18 |          0 |   0 | SHORT
+ 0a1b2c3d |      18 |          0 |   0 | SHORT
 (1 row)
 
 == 7 · A-7, multimodal session valid
  session  |               source               |    a7     | s7_p7
 ----------+------------------------------------+-----------+------
- 0077f47d | live engine (adaptation_decisions) | NOT VALID | 0/18
+ 0a1b2c3d | live engine (adaptation_decisions) | NOT VALID | 0/18
 (1 row)
 """
 ADAPT_OK = """== 2 · STATIC never adapts (criterion 5): expected no rows
@@ -28,7 +28,7 @@ ADAPT_OK = """== 2 · STATIC never adapts (criterion 5): expected no rows
 ADAPT_BAD = """== 3 · Adaptive S7: one decision per answered trial: expected no rows
  session  | trial_id | problem
 ----------+----------+---------
- 0077f47d | S7-004   | no decision
+ 0a1b2c3d | S7-004   | no decision
 (1 row)
 """
 

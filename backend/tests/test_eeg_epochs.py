@@ -1,5 +1,5 @@
 """
-F4 S2 (tasks/plan.md, T1): app/eeg/preprocess.py and app/eeg/epochs.py, table eeg_epochs (0011).
+F4 S2 (T1): app/eeg/preprocess.py and app/eeg/epochs.py, table eeg_epochs (0011).
 Rules: Reevaluacion_EEG_Justificacion.md §4.4.1 and §5.3 (D-F6-73), FRAME_HITCH and P16 (D-F6-129).
 """
 

@@ -8,6 +8,7 @@ goes into a migration, not into the frontend.
 import csv
 import io
 import json
+import logging
 import math
 import uuid
 from datetime import datetime
@@ -19,12 +20,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db.session import get_db
+from app.eeg import autorun_status
 from app.schemas.research import (
-    DataQuality, LearnerProfile, LiveCurrent, LiveSnapshot, ResearchAdaptation, ResearchParticipant, ResearchParticipantDetail, ResearchSession, ResearchSessionDetail, ResearchTrial, SessionPlan,
+    DataQuality, LearnerProfile, LiveCurrent, LiveSnapshot, LiveTraces, ResearchAdaptation, ResearchParticipant, ResearchParticipantDetail, ResearchSession, ResearchSessionDetail, ResearchTrial, SessionPlan,
     SessionTimeline,
 )
 
 router = APIRouter(prefix="/research", tags=["research"])
+logger = logging.getLogger(__name__)
 
 _PARTICIPANT_COLUMNS = """
 SELECT p.id, p.external_code, p.created_at, p.pretest_completed_at,
@@ -513,9 +516,13 @@ SELECT sync_offset_ms, sync_detail, reference, alpha_ratio, alpha_passed, not_co
 FROM eeg_sessions WHERE session_id = :s""")
 
 _LIVE_DECISIONS = text("""
-SELECT trial_id, trial_sequence, decided_elapsed_ms, learner_state, action, dimension, from_level, to_level, esl, lal,
-       reason_code, eeg_counted, eeg_ei_z, eeg_theta_z, eeg_effect
-FROM adaptation_decisions WHERE session_id = :s ORDER BY trial_sequence DESC, decided_elapsed_ms DESC""")
+SELECT d.trial_id, d.trial_sequence, d.decided_elapsed_ms, d.learner_state, d.action, d.dimension, d.from_level,
+       d.to_level, d.esl, d.lal, d.reason_code, d.eeg_counted, d.eeg_ei_z, d.eeg_theta_z, d.eeg_effect,
+       -- A3 (D-F6-343 (1)(a)): "many task sounds" only when the decision's eeg block says the rule was in force
+       (e.payload -> 'eeg' ->> 'dense')::boolean AS eeg_dense,
+       (e.payload -> 'eeg' ->> 'dense_applies')::boolean AS eeg_dense_applies
+FROM adaptation_decisions d LEFT JOIN session_events e ON e.id = d.source_event_id
+WHERE d.session_id = :s ORDER BY d.trial_sequence DESC, d.decided_elapsed_ms DESC""")
 
 _LIVE_EVENTS = text("""
 SELECT (payload ->> 'session_elapsed_ms')::int AS elapsed_ms, event_type, payload ->> 'trial_id' AS trial_id
@@ -549,7 +556,7 @@ def _live_z(value: float | None, stats: dict | None) -> float | None:
 
 
 _SESSION_EPOCHS = text("""
-SELECT epoch_index, start_ms, end_ms, game_state, trial_id, quality, engagement_index, theta_fz, excluded_channels
+SELECT epoch_index, start_ms, end_ms, lsl_start, game_state, trial_id, quality, engagement_index, theta_fz, excluded_channels
 FROM eeg_epochs WHERE session_id = :s AND start_ms IS NOT NULL ORDER BY epoch_index""")
 
 _SESSION_STAGES = text("""
@@ -563,7 +570,7 @@ FROM session_events WHERE session_id = :s AND event_type = 'BASELINE_STARTED' OR
 
 _LN_STATES = {"S1_WELCOME_ORIENTATION", "S2_VR_TUTORIAL", "S3_SYSTEM_VALIDATION", "S4_EEG_BASELINE",
               "S6_GUIDED_PRACTICE_CALIBRATION"}
-_S4, _S5 = "S4_EEG_BASELINE", "S5_STANDARDIZED_LEARNING"
+_S4, _S5, _S6 = "S4_EEG_BASELINE", "S5_STANDARDIZED_LEARNING", "S6_GUIDED_PRACTICE_CALIBRATION"
 _ICA_KEYS = ("identified", "corr", "reason", "switched_to_nosound_at", "switch_reason")
 
 
@@ -601,7 +608,7 @@ async def _session_trace(db: AsyncSession, session_id: uuid.UUID, eeg: dict | No
         return _live_z(v, s4[key] if e["game_state"] == _S5 else engine[key])
 
     ica = (eeg or {}).get("ica")
-    return {
+    out = {
         "stages": stages,
         "eyes_closed_ms": list(closed) if closed else None,
         "ica": None if ica is None else {k: ica.get(k) for k in _ICA_KEYS},
@@ -611,6 +618,97 @@ async def _session_trace(db: AsyncSession, session_id: uuid.UUID, eeg: dict | No
                     "ei": value(e, "ei", "engagement_index"), "theta": value(e, "theta", "theta_fz")}
                    for e in epochs],
     }
+    if not get_settings().monitor_indices_window:
+        return out
+    # MI outside S7 (D-F6-309 (4)): ln of every epoch for the 20 s window; S7 keeps its z in ei/theta
+    from app.eeg.live import EDGE_S
+
+    def ln(e: dict, col: str) -> float | None:
+        v = e[col]
+        return None if e["quality"] == "POOR" or v is None or v <= 0 else math.log(v)
+
+    for o, e in zip(out["epochs"], epochs):
+        o.update(end_ms=e["end_ms"], ln_ei=ln(e, "engagement_index"), ln_theta=ln(e, "theta_fz"))
+    if out["ica"] is not None:
+        s6 = next((s["ms"] for s in reversed(stages) if s["state"] == _S6), None)
+        switched_lsl = ica.get("switched_to_nosound_at")
+        # the switch is an LSL time (live.py:107); an epoch gives the LSL -> session ms mapping. Not bad_channel_from_ms:
+        # that is the first channel out, maybe before S6 (epochs.bad_summary, //review)
+        anchor = next((e for e in epochs if e["lsl_start"] is not None), None)
+        switch_ms = (None if switched_lsl is None or anchor is None
+                     else int(round(anchor["start_ms"] + (switched_lsl - anchor["lsl_start"]) * 1000)))
+        reason = ica.get("switch_reason") or ""
+        # shortcut: live.py keeps no fit time; it fits once samples reach S6 + EDGE_S, good to ~2 s for the display
+        out["ica"].update(at_ms=None if s6 is None else s6 + int(EDGE_S * 1000), switch_ms=switch_ms,
+                          switch_channel=reason.split(" out after", 1)[0] if " out after" in reason else None)
+    out["view"] = "window"
+    return out
+
+
+_B1_N, _B1_OK, _B1_CHECK, _B1_GAP_MS = 24, 8, 12, 5000   # provisional thresholds of EEG, D-F6-323 (2)
+
+
+def _stage_no(state: str | None) -> int:
+    digits = (state or "")[1:].split("_")[0]   # S10 is 10, not 1
+    return int(digits) if digits.isdigit() else 0   # block R and no state: before S6
+
+
+def eeg_line(epochs: list[dict], stage: str | None, gap_ms: int | None, beat_s: float | None = 0.0) -> dict:
+    """B1 (Contenido_UI_Monitor_Indices.md §8.7, with the texts of D-F6-361): the EEG status line, from the epochs
+    _session_trace already read and what live.py writes with its heartbeat (the gap since the last sample; beat_s is
+    the heartbeat's age). Only POOR counts; grey epochs (S4 eyes closed) do not. From S6: OK with <= 8 of the last 24
+    POOR, CHECK with >= 12, in between it keeps its state; with fewer than 24 it gives the real count (COUNTING)."""
+    silent = beat_s is None or beat_s > _B1_GAP_MS / 1000   # live.py's figures freeze with its last heartbeat
+    if silent and _stage_no(stage) >= 9:
+        return {"state": "ENDED", "poor": None, "of": None, "gap_s": None}   # live.py stops at S9, as it must
+    if gap_ms is not None and gap_ms >= _B1_GAP_MS:
+        return {"state": "NO_EEG", "poor": None, "of": None, "gap_s": gap_ms // 1000}
+    if silent:
+        return {"state": "NO_LIVE", "poor": None, "of": None, "gap_s": None if beat_s is None else int(beat_s)}
+    seen = [e for e in epochs if not e["grey"]]
+    if _stage_no(stage) < 6:
+        if _stage_no(stage) < 4 or not seen:   # S1-S3 (and block R): live.py cuts its first epochs at the end of S3
+            return {"state": "ARRIVING", "poor": None, "of": None, "gap_s": None}
+        last = seen[-_B1_N:]
+        return {"state": "OK_BEFORE_S6", "poor": sum(not e["valid"] for e in last), "of": len(last), "gap_s": None}
+    since = [e for e in seen if _stage_no(e["state"]) >= 6]
+    if len(since) < _B1_N:   # the thresholds need 24 epochs; until then the real count since S6 started
+        return {"state": "COUNTING", "poor": sum(not e["valid"] for e in since), "of": len(since), "gap_s": None}
+    state, poor = "OK", 0
+    for k in range(_B1_N, len(since) + 1):   # the hysteresis walks every window since S6
+        poor = sum(not e["valid"] for e in since[k - _B1_N:k])
+        state = "OK" if poor <= _B1_OK else "CHECK" if poor >= _B1_CHECK else state
+    return {"state": state, "poor": poor, "of": _B1_N, "gap_s": None}
+
+
+_WINDOW_EPOCHS = text("""
+SELECT start_ms, end_ms, quality, chunk_clean, engagement_index, theta_fz, alpha_parietal, theta_beta, excluded_channels
+FROM eeg_epochs WHERE session_id = :s AND start_ms IS NOT NULL ORDER BY epoch_index""")
+_WINDOW_EVENTS = text("SELECT event_type, payload FROM session_events WHERE session_id = :s ORDER BY id")
+
+
+async def _reading_windows(db: AsyncSession, session_id: uuid.UUID, reference: dict | None) -> list[dict]:
+    """D-F6-345 (1): the z of each 3-trial S7 window where the EEG does not decide, with the engine's own count
+    (window.evaluate over eeg_epochs and the stored reference, the window start as SessionAdaptationState.feed).
+    A reading only: nothing is written and neither live.py nor the engine sees it."""
+    from app.adaptation.indicators import window_trials
+    from app.adaptation.trials import build_trials
+    from app.eeg import window
+
+    events = [{"event_type": r[0], "payload": r[1]} for r in (await db.execute(_WINDOW_EVENTS, {"s": session_id}))]
+    trials = [t for t in build_trials(events) if t.phase == "S7" and t.answered_ms is not None]
+    epochs = [dict(r) for r in (await db.execute(_WINDOW_EPOCHS, {"s": session_id})).mappings()]
+    ref = reference or {"indices": {}}
+    out = []
+    for n, trial in enumerate(trials):
+        if n < 2:   # the first window closes at the 3rd answer
+            continue
+        first = window_trials(trials, trial.trial_id)[0]
+        got = window.evaluate(epochs, first.started_ms if first.started_ms is not None else first.answered_ms,
+                              trial.answered_ms, ref)
+        out.append({"trial_id": trial.trial_id, "trial_sequence": trial.trial_sequence, "counted": got["counted"],
+                    "ei_z": _r(got["z"].get("engagement_index"), 3), "theta_z": _r(got["z"].get("theta_fz"), 3)})
+    return out
 
 
 @router.get("/sessions/{session_id}/live", response_model=LiveSnapshot)
@@ -634,6 +732,22 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
     last = with_eeg[0] if with_eeg else None
     detail = (eeg or {}).get("sync_detail") or {}
     taps = [t for t in detail.get("taps") or [] if t.get("phase") == "S3"]
+    settings = get_settings()
+    session = await _session_trace(db, session_id, eeg) if settings.monitor_live_indices else None
+    layout = None
+    # D-F6-344: only on the window view (MONITOR_LIVE_INDICES and MONITOR_INDICES_WINDOW on), never half a layout
+    if settings.monitor_layout_tr and session is not None and session.get("view") == "window":
+        layout = {"b1": None}
+        try:   # display only: a failure here must never cost the snapshot the page polls every second
+            # blank until live.py's first heartbeat; after that a silent live.py has its own line (D-F6-361)
+            if eeg is not None and eeg["heartbeat_age_s"] is not None:
+                layout["b1"] = eeg_line(session["epochs"], top["stage"], eeg["eeg_gap_ms"], eeg["heartbeat_age_s"])
+            if settings.monitor_indices_no_eeg:   # D-F6-345
+                session["decides"] = top["condition"] == "MULTIMODAL_ADAPTIVE"
+                if not session["decides"] and _stage_no(top["stage"]) == 7:   # the page reads it in S7 only
+                    session["windows"] = await _reading_windows(db, session_id, (eeg or {}).get("reference"))
+        except Exception:  # noqa: BLE001
+            logger.exception("monitor layout not computed (session=%s)", session_id)
     return {
         "generated_at": datetime.now().astimezone(),
         "session": dict(top),
@@ -649,7 +763,7 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
                 "theta_z": last["eeg_theta_z"], "theta_band": _band(last["eeg_theta_z"], last["eeg_counted"])},
             "windows": {"counted": sum(1 for d in with_eeg if d["eeg_counted"]), "with_eeg": len(with_eeg)},
             "trace": trace,
-            "session": await _session_trace(db, session_id, eeg) if get_settings().monitor_live_indices else None},
+            "session": session},
         "decisions": decisions,
         "events": events,
         "system": None if eeg is None else {k: eeg[k] for k in (
@@ -657,8 +771,40 @@ async def live_snapshot(session_id: uuid.UUID, db: AsyncSession = Depends(get_db
             "not_counted_reason")},
         # M1b: live.py's per-channel figures when EEG_MONITOR_LIVE is on; null otherwise (the page says it waits)
         "signal_quality": None if not eeg or eeg["monitor"] is None else {**eeg["monitor"], "age_s": eeg["monitor_age_s"]},
+        # §9 (D-F6-361): null only with the switch off; on and without a log of this session it says NO_LOG
+        "autorun": ((autorun_status.read(autorun_status.LOG_DIR, str(session_id), top["completed_at"],
+                                         datetime.now().astimezone())
+                     or {"recorder": None, "autorun": "NO_LOG", "exit_code": None, "not_closing": False})
+                    if settings.monitor_autorun_status else None),
+        "layout": layout,
     }
 
+
+_TRACE_BINS = text("SELECT t_ms, mins, maxs FROM eeg_trace_bins WHERE session_id = :s AND t_ms > :since ORDER BY t_ms")
+_TRACE_TOP = text("""
+SELECT montage, bad_channel, traces_now, EXTRACT(EPOCH FROM now() - traces_at)::float AS age_s
+FROM eeg_sessions WHERE session_id = :s""")
+
+
+@router.get("/sessions/{session_id}/live/traces", response_model=LiveTraces)
+async def live_traces(session_id: uuid.UUID, since: int = Query(-1, description="session ms of the last bin held"),
+                      db: AsyncSession = Depends(get_db)) -> dict:
+    """TR (D-F6-301 (5)): what live.py wrote for the traces panel, read only. Off: empty, with the reason."""
+    from app.eeg.baseline import DEFAULT_MONTAGE
+
+    if (await db.execute(_LIVE_TOP, {"s": session_id})).first() is None:
+        raise HTTPException(status_code=404, detail="session not found")
+    eeg = (await db.execute(_TRACE_TOP, {"s": session_id})).mappings().first()
+    montage = (eeg or {}).get("montage") or DEFAULT_MONTAGE
+    labels = [montage[f"CH{i + 1}"] for i in range(len(montage))]
+    stages = [dict(r) for r in (await db.execute(_SESSION_STAGES, {"s": session_id})).mappings()]
+    if not get_settings().eeg_monitor_traces:
+        return {"on": False, "reason": "Channel traces are off (EEG_MONITOR_TRACES)", "labels": labels, "bins": [],
+                "now": None, "stages": stages, "excluded": None}
+    bins = [dict(r) for r in (await db.execute(_TRACE_BINS, {"s": session_id, "since": since})).mappings()]
+    now = None if not eeg or eeg["traces_now"] is None else {**eeg["traces_now"], "age_s": eeg["age_s"]}
+    return {"on": True, "reason": None, "labels": labels, "bins": bins, "now": now, "stages": stages,
+            "excluded": (eeg or {}).get("bad_channel")}
 
 @router.get("/live/current", response_model=LiveCurrent)
 async def live_current(db: AsyncSession = Depends(get_db)) -> dict:

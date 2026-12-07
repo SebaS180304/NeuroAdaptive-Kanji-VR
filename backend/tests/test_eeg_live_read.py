@@ -1,5 +1,5 @@
 """
-X1 (tasks/todo.md): the backend reads the live epochs at an S7 answer of MULTIMODAL_ADAPTIVE (D-F6-171) and gives
+X1: the backend reads the live epochs at an S7 answer of MULTIMODAL_ADAPTIVE (D-F6-171) and gives
 window.py the window that ends at the answer (D-F6-172, D-F6-177). Needs the database, like test_eeg_reference.
 """
 
@@ -129,6 +129,31 @@ async def test_with_rule_ica_the_window_carries_the_sound_density(client, pretes
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("ica, applies", [
+    (None, True),                                                                # live.py has not fitted it yet
+    ({"identified": False, "reason": "corr with Fp1 0.40 < 0.7"}, True),         # fallback (2) for the session
+    ({"identified": True, "corr": 0.9, "component": 4}, False),                  # option (3) holding
+    ({"identified": True, "corr": 0.9, "switched_to_nosound_at": 512.3, "switch_reason": "F3 out after S6"}, True),
+])
+async def test_the_dense_rule_is_off_only_while_the_stored_ica_holds(client, pretested, monkeypatch, ica, applies) -> None:
+    """D-F6-341: the decision reads eeg_sessions.ica, what live.py wrote; the density stays in the window as data."""
+    from app.eeg import live
+
+    sid = await _session_with_epochs(client, pretested, [90_000, 92_500])
+    async with AsyncSessionLocal() as db:
+        if ica is None:
+            await db.execute(text("UPDATE eeg_sessions SET ica = NULL WHERE session_id = :s"), {"s": sid})
+        else:
+            await live.save_ica(db, sid, ica)
+        await db.commit()
+    _rule(monkeypatch, "ica")
+    w = (await _eeg_source(sid, 100_000))("S7-006", 95_000, 100_000)
+    assert "sounds_per_s" in w and "dense" in w and w["dense_applies"] is applies
+    _rule(monkeypatch, "nosound")   # option (2) by switch: the rule applies whatever the ICA says
+    assert (await _eeg_source(sid, 100_000))("S7-006", 95_000, 100_000)["dense_applies"] is True
+
+
+@pytest.mark.asyncio
 async def test_fill_from_xdf_with_rule_ica_reuses_the_model_live_stored(client, pretested, monkeypatch) -> None:
     from app.eeg import epochs, ica, live, lsl_reader
     from app.eeg.baseline import DEFAULT_MONTAGE
@@ -176,3 +201,36 @@ async def test_the_live_cut_is_compared_with_the_xdf_cut_and_stored(client, pret
         stored = (await db.execute(text("SELECT live_vs_xdf FROM eeg_sessions WHERE session_id = :s"),
                                    {"s": sid})).scalar_one()
     assert stored == got
+
+
+# ---------- TR2 (D-F6-301 (5)): the monitor's traces, migration 0024 ----------
+
+@pytest.mark.asyncio
+async def test_live_writes_the_trace_bins_keeps_30_s_and_the_now_values(client, pretested) -> None:
+    from app.eeg import live
+
+    sid = await _session_with_epochs(client, pretested, [])
+    bins = lambda t0, n: [{"t_ms": t0 + 40 * k, "mins": [-1.0] * 8, "maxs": [1.0] * 8} for k in range(n)]
+    async with AsyncSessionLocal() as db:
+        await live.save_traces(db, sid, bins(0, 5), [12.34] * 7 + [None])
+        await live.save_traces(db, sid, bins(0, 5), [12.34] * 8)            # the same bins again: not doubled
+        await live.save_traces(db, sid, bins(40_000, 2), [5.0] * 8, [41_000])   # 40 s later: the first ones pruned
+        await db.commit()
+        kept = (await db.execute(text("SELECT t_ms FROM eeg_trace_bins WHERE session_id = :s ORDER BY t_ms"),
+                                 {"s": sid})).scalars().all()
+        now = (await db.execute(text("SELECT traces_now FROM eeg_sessions WHERE session_id = :s"), {"s": sid})).scalar_one()
+    assert kept == [40_000, 40_040]
+    assert now == {"rms_uv": [5.0] * 8, "t_ms": 40_040, "taps": [41_000]}
+
+
+@pytest.mark.asyncio
+async def test_a_failed_traces_write_keeps_the_rest_of_the_transaction(client, pretested) -> None:
+    from app.eeg import live
+
+    sid = await _session_with_epochs(client, pretested, [])
+    async with AsyncSessionLocal() as db:
+        await live.heartbeat(db, sid, 7)                                      # stands for the cycle's epochs
+        ok = await live.save_traces_guarded(db, sid, [], [float("nan")] * 8)  # NaN: jsonb refuses it (review C1)
+        await db.commit()
+        gap = (await db.execute(text("SELECT eeg_gap_ms FROM eeg_sessions WHERE session_id = :s"), {"s": sid})).scalar_one()
+    assert ok is False and gap == 7

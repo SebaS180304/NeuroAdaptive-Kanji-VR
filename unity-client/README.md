@@ -107,8 +107,8 @@ Kanji → Reading trials). `BehaviorTelemetryController` is functional: its
 5. To advance states manually: right-click the `SessionBootstrap` header
    during Play → **Advance To Next State**.
 6. Check the database: `docker compose exec -T db psql -U neuroadaptive
-   -d neuroadaptive_vr < ../database/verify_m1.sql`. Query 3 must return
-   `payload_ok = true`.
+   -d neuroadaptive_vr < ../database/verify_events.sql`. It checks that every
+   stored event carries its payload context.
 
 ## 6. The wire contract
 

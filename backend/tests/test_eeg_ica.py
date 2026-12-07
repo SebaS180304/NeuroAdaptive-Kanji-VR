@@ -1,5 +1,5 @@
 """
-O3 (tasks/plan.md, Thu 19): option (3) of D-F6-242, offline only (D-F6-263 (2)): FastICA fitted on S4–S5 as ocul.py v2
+O3 (Thu 19): option (3) of D-F6-242, offline only (D-F6-263 (2)): FastICA fitted on S4–S5 as ocul.py v2
 (D-F6-255 (3)), the ocular component identified only with corr >= 0.7 and its largest weight on Fp1 (D-F6-242 (3));
 not identified → option (2) for the session (D-F6-253 (2)); after the ICA, no blink rule (D-F6-252 (2)).
 """

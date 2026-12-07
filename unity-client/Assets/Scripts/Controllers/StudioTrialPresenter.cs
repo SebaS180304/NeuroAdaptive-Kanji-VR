@@ -1407,7 +1407,7 @@ namespace NeuroAdaptiveVR.Controllers
             0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * targetPulseHz * 2f * Mathf.PI);
 
         /// <summary>
-        /// Keeps the next place pulsing (5 October, phase test F1: OBS_02 asked for the
+        /// Keeps the next place pulsing (5 October, phase test F1: a participant asked for the
         /// place to fill to pulse). Only while an assembly runs, never over a wrong-piece
         /// flash, and never on a slot already filled (the completion green stays).
         /// </summary>

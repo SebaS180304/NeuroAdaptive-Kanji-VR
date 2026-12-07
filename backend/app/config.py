@@ -51,6 +51,25 @@ class Settings(BaseSettings):
     # MI (D-F6-277, D-F6-280, D-F6-297 (4)): the monitor's per-epoch indices for the whole session, read by the backend
     # from eeg_epochs. MONITOR_LIVE_INDICES=true in backend/.env, between sessions, then `docker compose up -d backend`.
     monitor_live_indices: bool = False
+    # MI outside S7 (D-F6-308 (3), D-F6-309 (4), D-F6-320): S7 alone in z, a 20 s window in ln outside it. Needs
+    # MONITOR_LIVE_INDICES on. MONITOR_INDICES_WINDOW=true in backend/.env, between sessions, then `up -d backend`.
+    monitor_indices_window: bool = False
+    # TR (D-F6-293 (5), D-F6-301 (5)): the monitor's 8-channel traces, written by live.py every 0.25 s to
+    # eeg_trace_bins (last 30 s only). EEG_MONITOR_TRACES=true in backend/.env, between sessions, then
+    # `docker compose up -d backend`. Display only: it never changes the epoch cut or any rule.
+    eeg_monitor_traces: bool = False
+    # Option A of D-F6-338 (4): the monitor's LabRecorder and autorun lines, read by the backend from the newest
+    # logs/autorun-*.log. MONITOR_AUTORUN_STATUS=true in backend/.env, between sessions, then `up -d backend`.
+    # Display only: it reads a file autorun already writes and touches nothing that records.
+    monitor_autorun_status: bool = False
+    # D-F6-344: the monitor's layout with traces on (Sync inside System, B1 and B2 over Live indices, the count
+    # under the axis). MONITOR_LAYOUT_TR=true in backend/.env, between sessions, then `up -d backend`. Display only:
+    # B1 is read from eeg_epochs and eeg_sessions. Needs MONITOR_LIVE_INDICES and MONITOR_INDICES_WINDOW on.
+    monitor_layout_tr: bool = False
+    # D-F6-345: in BEHAVIOR_ADAPTIVE and STATIC the monitor shows the indices as a reading only, with the z of each
+    # 3-trial window computed read-only by the API (window.evaluate). MONITOR_INDICES_NO_EEG=true in backend/.env,
+    # between sessions, then `up -d backend`. Needs MONITOR_LAYOUT_TR on. It never reaches live.py or the engine.
+    monitor_indices_no_eeg: bool = False
 
     # WebSocket timeout: uvicorn's --ws-ping-timeout in docker-compose.yml and the Dockerfile.
 

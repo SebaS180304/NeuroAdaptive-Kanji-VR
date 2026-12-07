@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
-// Checkpoint C (tasks/todo.md): a real BEHAVIOR_ADAPTIVE F5a session can be rebuilt on
+// Checkpoint C: a real BEHAVIOR_ADAPTIVE F5a session can be rebuilt on
 // screen without pgAdmin, and what the screen shows matches verify_projection and
 // verify_adaptation (0 discrepancies). Runs on every completed BEHAVIOR_ADAPTIVE session
 // in the database, comparing the screen with SQL, not with the API it is built on.
@@ -47,8 +47,8 @@ for (const id of SESSIONS) {
 
       await page.goto(`/sessions/${id}`)
 
-      // Header and summary (V1.2).
-      await expect(page.getByText(new RegExp(`${trials} trials from S\\d to S\\d\\. The system changed the environment ${times(env!)} ` +
+      // Header and summary (V1.2). A visit 2 session starts in SR (delayed retention), not in a numbered state.
+      await expect(page.getByText(new RegExp(`${trials} trials from S[\\dR] to S[\\dR]\\. The system changed the environment ${times(env!)} ` +
         `and the assistance ${times(lal!)}; Unity skipped ${skipped} of those changes\\.`))).toBeVisible()
       await expect(page.getByRole('complementary', { name: 'Session facts' }))
         .toContainText(openErrors === 0 ? 'No open projection errors' : `${openErrors} open projection error`)

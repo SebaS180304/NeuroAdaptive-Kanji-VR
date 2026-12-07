@@ -1,5 +1,5 @@
 """
-O2 (tasks/plan.md, Thu 19): option (2) of D-F6-242, off live (D-F6-246). The task sounds of S6–S8 (select and result)
+O2 (Thu 19): option (2) of D-F6-242, off live (D-F6-246). The task sounds of S6–S8 (select and result)
 are no longer trimmed; the stage sound and S5's AUDIO_ONSET stay trimmed (D-F6-255 (1)). A window with >= 1.5 x S6's
 sound density neither confirms UNDERCHALLENGED nor leads (D-F6-147 (2)). The current rule stays byte-identical.
 """
@@ -95,3 +95,43 @@ def test_session_events_give_the_same_sound_density_as_the_lsl_markers() -> None
     """The backend decides from session_events (session ms), live.py and replay from LSL markers: same onsets."""
     events = [(m["event"], {k: v for k, v in m.items() if k != "event"}) for _, m in MARKERS]
     assert epochs.sound_density(epochs.markers_of_events(events)) == epochs.sound_density(MARKERS)
+
+
+# ---------- D-F6-341, D-F6-343: the dense-sounds rule is off while the ICA holds ----------
+
+@pytest.mark.parametrize("rule, ica, applies", [
+    ("current", None, False),                                                  # no density control at all
+    ("nosound", None, True),                                                   # option (2): as before
+    ("ica", {"identified": True, "corr": 0.9}, False),                         # option (3) holding: the rule is off
+    ("ica", {"identified": True, "switched_to_nosound_at": None}, False),      # a stored null is not a switch
+    ("ica", {"identified": False, "reason": "corr with Fp1 0.40 < 0.7"}, True),  # fallback (2)
+    ("ica", None, True),                                                       # not fitted yet: the careful side
+    ("ica", {"identified": True, "switched_to_nosound_at": 123.4, "switch_reason": "F3 out after S6"}, True),
+])
+def test_the_dense_rule_applies_only_with_the_fallback(rule, ica, applies) -> None:
+    assert window.density_applies(rule, ica) is applies
+
+
+def test_a_dense_window_confirms_and_leads_when_the_rule_is_off() -> None:
+    def block(dense_applies):
+        return concordance.block({"counted": True, "non_poor": 3, "clean_s": 9.0, "z": {"engagement_index": -2.0},
+                                  "sounds_per_s": 0.52817, "dense": True, "dense_applies": dense_applies})
+
+    off, on = block(False), block(True)
+    assert concordance.effect(UNDERCHALLENGED, off, None) == concordance.CONFIRMED
+    assert concordance.effect(STABLE, off, off) == concordance.LED
+    assert concordance.effect(UNDERCHALLENGED, on, None) == concordance.UNAVAILABLE   # the fallback (2), unchanged
+    # the density stays in the stored block as data, with whether the rule applied (D-F6-343 (1)(a))
+    assert (off["sounds_per_s"], off["dense"], off["dense_applies"]) == (0.528, True, False)
+    assert concordance.block(off) == off   # a stored block rebuilt keeps the three
+
+
+def test_the_window_says_whether_the_dense_rule_applied() -> None:
+    eps = [{"start_ms": s, "end_ms": s + 5000, "quality": "GOOD", "chunk_clean": [True] * 9,
+            "engagement_index": 1.0, "theta_fz": 0.1, "alpha_parietal": 0.1, "theta_beta": 1.0} for s in range(0, 60_000, 2500)]
+    sounds = ([30_000, 30_300, 50_000], 2 / 25.0)
+    w = window.evaluate(eps, 28_000, 52_000, {"indices": {}}, sounds=sounds)
+    assert w["dense"] is True and w["dense_applies"] is True            # the default: as before
+    w = window.evaluate(eps, 28_000, 52_000, {"indices": {}}, sounds=sounds, dense_applies=False)
+    assert w["dense"] is True and w["sounds_per_s"] == pytest.approx(3 / 24.0) and w["dense_applies"] is False
+    assert "dense_applies" not in window.evaluate(eps, 28_000, 52_000, {"indices": {}})   # the current rule: nothing

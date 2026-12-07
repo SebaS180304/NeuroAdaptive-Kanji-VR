@@ -54,7 +54,8 @@ test('Session View: keyboard reaches the back link and the participant', async (
     await page.keyboard.press('Tab')
     reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''))
   }
-  expect(reached.slice(4, 6)).toEqual(['Sessions', s.external_code])           // after the 4 rail items
+  const rail = await page.getByRole('navigation', { name: 'Main' }).getByRole('link').count()
+  expect(reached.slice(rail, rail + 2)).toEqual(['Sessions', s.external_code])  // after the rail items
   await page.getByRole('main').getByRole('link', { name: 'Sessions' }).focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/sessions$/)

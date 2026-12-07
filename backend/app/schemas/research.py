@@ -486,6 +486,8 @@ class LiveDecision(BaseModel):
     eeg_ei_z: float | None
     eeg_theta_z: float | None
     eeg_effect: str | None
+    eeg_dense: bool | None = None           # the decision's eeg block: a window with many task sounds (D-F6-147 (2))
+    eeg_dense_applies: bool | None = None   # ... and whether the dense rule was in force for it (D-F6-341)
 
 
 class LiveEvent(BaseModel):
@@ -505,6 +507,14 @@ class LiveSystem(BaseModel):
     not_counted_reason: str | None
 
 
+class LiveAutorun(BaseModel):
+    """Option A of D-F6-338 (4): read from the newest autorun log. The page writes the words."""
+    recorder: Literal["RECORDING", "STOPPED", "MANUAL"] | None
+    autorun: Literal["WAITING_FOR_PLAY", "RUNNING", "CLOSING", "ENDED", "NO_LOG"]   # NO_LOG: no log of this session
+    exit_code: int | None
+    not_closing: bool               # COMPLETED for over 30 s and autorun has not stopped the recorder
+
+
 class LiveSnapshot(BaseModel):
     generated_at: datetime
     session: LiveTop
@@ -514,6 +524,25 @@ class LiveSnapshot(BaseModel):
     events: list[LiveEvent]
     system: LiveSystem | None
     signal_quality: dict | None     # M1b: live.py's per-channel figures, null until then
+    autorun: LiveAutorun | None = None  # null with MONITOR_AUTORUN_STATUS off
+    layout: dict | None = None      # D-F6-344: {"b1": the EEG status line}; null with MONITOR_LAYOUT_TR off
+
+
+class LiveTraceBin(BaseModel):
+    t_ms: int                       # session ms on the markers' clock
+    mins: list[float]               # µV per channel, min of the 40 ms bin (filtered 1–40 Hz, 60 Hz notch)
+    maxs: list[float]
+
+
+class LiveTraces(BaseModel):
+    """TR (D-F6-301 (5)): the monitor's 8-channel traces since a session ms. Display only."""
+    on: bool                        # EEG_MONITOR_TRACES
+    reason: str | None              # why there is nothing, when off
+    labels: list[str]
+    bins: list[LiveTraceBin]
+    now: dict | None                # {"rms_uv": [8, µV RMS of the last second], "t_ms", "taps": [ms], "age_s"}
+    stages: list[dict]              # [{"state", "ms"}] from STATE_ENTERED
+    excluded: str | None            # the channel out (bad_channel), drawn grey with "excluded"
 
 
 class LiveCurrent(BaseModel):

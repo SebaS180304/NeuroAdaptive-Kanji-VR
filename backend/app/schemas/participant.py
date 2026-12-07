@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-# Registration options approved by Sebas on 17 Oct (tasks/plan.md); None = "Prefer not to answer".
+# Registration options approved by Sebas on 17 Oct; None = "Prefer not to answer".
 AgeRange = Literal["18-24", "25-34", "35-44", "45+"]
 AttentionDifficulty = Literal["NEVER", "RARELY", "SOMETIMES", "OFTEN", "VERY_OFTEN"]
 

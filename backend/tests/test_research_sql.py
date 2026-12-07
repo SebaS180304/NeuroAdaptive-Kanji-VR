@@ -1,5 +1,5 @@
 """
-Read-side SQL for the research portal (migration 0006, tasks/plan.md Task 0.3):
+Read-side SQL for the research portal (migration 0006, Task 0.3):
 v_session_overview, v_projection_errors and the verify_*_fn() ports of
 database/verify_*.sql.
 

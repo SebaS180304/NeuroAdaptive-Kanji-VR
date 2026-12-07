@@ -209,9 +209,9 @@ async def _eeg_source(session_id: uuid.UUID, answered_ms):
         async with AsyncSessionLocal() as db:
             row = (await db.execute(text(
                 "SELECT reference, alpha_passed, not_counted_reason, eeg_gap_ms, "
-                "EXTRACT(EPOCH FROM now() - heartbeat_at) AS age FROM eeg_sessions WHERE session_id = :s"),
+                "EXTRACT(EPOCH FROM now() - heartbeat_at) AS age, ica FROM eeg_sessions WHERE session_id = :s"),
                 {"s": str(session_id)})).one_or_none()
-            ref, alpha_passed, reason, gap_ms, age = row if row else (None, None, None, None, None)
+            ref, alpha_passed, reason, gap_ms, age, ica = row if row else (None, None, None, None, None, None)
             tracker = _eeg_trackers.setdefault(str(session_id), status.Tracker())
             now = status.classify(None if age is None else float(age), gap_ms)
             report = tracker.observe(now, gap_ms, None if age is None else float(age))
@@ -237,6 +237,7 @@ async def _eeg_source(session_id: uuid.UUID, answered_ms):
                     "('AUDIO_ONSET', 'ANSWER_SELECTED', 'TRIAL_COMPLETED', 'STATE_ENTERED') ORDER BY id"),
                     {"s": str(session_id)})).all()
                 sounds = eeg_epochs.sound_density(eeg_epochs.markers_of_events([(e, p) for e, p in events]))
+            applies = window.density_applies(get_settings().eeg_live_rule, ica)  # D-F6-341: off while the ICA holds
     except Exception:
         logger.exception("EEG not read for the decision (session=%s)", session_id)
         return None
@@ -244,7 +245,7 @@ async def _eeg_source(session_id: uuid.UUID, answered_ms):
     reference = ref or {"indices": {}}
     # shortcut: a session without an eeg_sessions row (live.py never started) reads as PROCESS_DOWN above
     return lambda _trial_id, first_start_ms, decision_ms: window.evaluate(epochs, first_start_ms, decision_ms,
-                                                                          reference, sounds)
+                                                                          reference, sounds, applies)
 
 
 async def _load_adaptation(db, session_id: uuid.UUID, condition: str | None) -> None:

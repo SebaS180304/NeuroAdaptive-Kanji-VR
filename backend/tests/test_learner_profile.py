@@ -1,5 +1,5 @@
 """
-Learner Profile v1 (tasks/plan.md, "Architecture decisions: Learner Profile v1").
+Learner Profile v1.
 One learner_profiles row per participant and format version (migration 0007).
 """
 

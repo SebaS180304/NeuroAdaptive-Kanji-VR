@@ -30,8 +30,10 @@ def _r(z: float | None) -> float | None:
 def block(window: dict) -> dict:
     """window.evaluate() as the decision stores it (payload ``eeg``, without ``effect``); z rounded to 3 decimals."""
     extra = {"bad_channel": window["bad_channel"]} if window.get("bad_channel") else {}  # D-F6-216; absent = none out
-    if "dense" in window:  # option (2) only (D-F6-147 (2)); absent with the current rule
+    if "dense" in window:  # options (2) and (3) (D-F6-147 (2)); absent with the current rule
         extra["dense"] = window["dense"]
+    if "dense_applies" in window:  # D-F6-343 (1)(a): the density as data and whether the rule applied; absent before
+        extra.update(sounds_per_s=_r(window.get("sounds_per_s")), dense_applies=window["dense_applies"])
     if "z" not in window:  # already a block (the payload of a stored decision, when the state is rebuilt)
         return {**{k: window.get(k) for k in ("counted", "non_poor", "clean_s", "ei_z", "theta_z", "alpha_z", "fallback")},
                 **extra}
@@ -57,8 +59,10 @@ def effect(state: str, window: dict | None, previous: dict | None) -> str:
         return CONFIRMED if z >= Z_AGREE else VETO if z <= -Z_AGREE else NEUTRAL
 
     z = _z(window, EI)
-    if z is None or (window.get("dense") and state in (UNDERCHALLENGED, STABLE)):
-        return UNAVAILABLE  # D-F6-147 (2): a window this dense in sounds neither confirms UNDERCHALLENGED nor leads
+    # D-F6-147 (2): a window this dense in sounds neither confirms UNDERCHALLENGED nor leads; D-F6-341: only with the
+    # fallback (2). A block stored before D-F6-341 has no dense_applies: the rule applied.
+    if z is None or (window.get("dense") and window.get("dense_applies", True) and state in (UNDERCHALLENGED, STABLE)):
+        return UNAVAILABLE
     if state in (DISENGAGED, UNDERCHALLENGED):
         return CONFIRMED if z <= -Z_AGREE else VETO if z >= Z_AGREE else NEUTRAL
     if state == STABLE:

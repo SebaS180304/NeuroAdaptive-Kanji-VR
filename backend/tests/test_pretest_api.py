@@ -1,5 +1,5 @@
 """
-Kanji pre-test API (spec §13.2, tasks/plan.md Task 3): a scripted pre-test from
+Kanji pre-test API (spec §13.2, Task 3): a scripted pre-test from
 the first kanji to the stored substitutions, plus the guards and the registration
 rules (Task 1.2 of the research portal plan).
 """

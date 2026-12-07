@@ -5,7 +5,7 @@ Revises: 0005
 Create Date: 2026-10-17
 
 Same pattern as 0002-0004: the SQL lives in sql/0006_research_read_up.sql and
-sql/0006_research_read_down.sql and runs as is. Design: tasks/plan.md, Task 0.3.
+sql/0006_research_read_down.sql and runs as is.
 """
 
 from pathlib import Path

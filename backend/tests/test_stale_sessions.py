@@ -1,5 +1,5 @@
 """
-Abandoned sessions become ABORTED (tasks/plan.md, Task 0.2): an IN_PROGRESS
+Abandoned sessions become ABORTED (Task 0.2): an IN_PROGRESS
 session whose last event (or, with no events, its last update) is older than
 30 minutes. COMPLETED and CREATED sessions are never touched, and a late state
 update does not bring an ABORTED session back.

@@ -1,5 +1,5 @@
 """
-F4 S2 (tasks/plan.md, W4): app/eeg/baseline.py, the S4 eyes-closed test. Alpha with the eyes
+F4 S2 (W4): app/eeg/baseline.py, the S4 eyes-closed test. Alpha with the eyes
 closed over alpha with them open in P3, Pz, P4 (Oz if it entered), passes at ≥ 1.2 (D-F6-73, D-F6-75).
 """
 

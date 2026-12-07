@@ -1,5 +1,5 @@
 """
-F4 S3 (tasks/todo.md, M5): app/eeg/reference.py, the person's own reference for the z of each index
+F4 S3 (M5): app/eeg/reference.py, the person's own reference for the z of each index
 (Reevaluacion_EEG_Justificacion.md §4.4.1 step 7 and §5.4; D-F6-73).
 """
 

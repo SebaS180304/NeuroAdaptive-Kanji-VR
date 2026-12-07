@@ -1,5 +1,5 @@
 """
-T1 (tasks/todo.md, Tue 10): app/eeg/concordance.py. What the EEG does in a decision window, one test per row
+T1 (Tue 10): app/eeg/concordance.py. What the EEG does in a decision window, one test per row
 of Reevaluacion_EEG_Justificacion.md §3.5 (D-F6-128), the lead rule of §3.3 and the defaults of D-F6-174.
 """
 

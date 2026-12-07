@@ -38,12 +38,12 @@ nothing to train on, and every decision has to be explainable.
 
   The plan's wording was "proportion of the condition's indicators that hold";
   read literally, one condition of three gives 0.33 and no single-signal state
-  could ever act (OBS_01's two slow errors included). The support formula keeps
+  could ever act (two slow errors in a phase-test session included). The support formula keeps
   the intent (more evidence, more confidence) with a floor. *To validate*.
 
 The idle clause asks for the same accuracy drop as the RT clause (≤ −0.34,
 in practice two errors in the window), not just ``acc_delta`` < 0 as in the
-plan: with ``< 0`` a single error plus idle was enough (OBS_01, S7-017..019),
+plan: with ``< 0`` a single error plus idle was enough (a phase-test session, S7-017..019),
 and the plan's own check says S7-017 alone must not be. *To validate*.
 
 Pure function of the window and the profile: the same input gives the same

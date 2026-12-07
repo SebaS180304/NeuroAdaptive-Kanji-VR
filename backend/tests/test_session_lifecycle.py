@@ -54,7 +54,7 @@ async def test_websocket_ping_and_events(client, pretested) -> None:
     assert session_id is not None
 
 
-# completed_at (tasks/todo.md, Task 6a): set the first time the session becomes
+# completed_at (Task 6a): set the first time the session becomes
 # COMPLETED, never moved afterwards, never set on an ABORTED session.
 
 from sqlalchemy import text  # noqa: E402

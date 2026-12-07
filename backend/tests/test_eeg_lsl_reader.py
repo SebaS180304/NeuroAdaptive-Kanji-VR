@@ -1,5 +1,5 @@
 """
-F4 S2 (tasks/plan.md, L3): app/eeg/lsl_reader.py. The XDF and live paths keep LSL's
+F4 S2 (L3): app/eeg/lsl_reader.py. The XDF and live paths keep LSL's
 corrected clock and take only this PC's streams (P9 of D-F6-127).
 """
 

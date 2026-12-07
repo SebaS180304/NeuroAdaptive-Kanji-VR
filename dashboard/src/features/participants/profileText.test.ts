@@ -32,9 +32,9 @@ describe('Learner Profile copy (Contenido_UI_F-PROFILE.md)', () => {
   })
 
   it('opens Usual performance with the latest practice', () => {
-    expect(practiceSentence('P01', cal())).toBe(
-      'In practice (S6) of the latest session, P01 answered 7 of 8 correctly, taking about 2.0 s per answer, and spent about 0.4 s per trial looking away from the task.')
-    expect(practiceSentence('P01', cal({ away_ref_ms: 0 }))).toMatch(/, and stayed on the task area throughout\.$/)
+    expect(practiceSentence('T01', cal())).toBe(
+      'In practice (S6) of the latest session, T01 answered 7 of 8 correctly, taking about 2.0 s per answer, and spent about 0.4 s per trial looking away from the task.')
+    expect(practiceSentence('T01', cal({ away_ref_ms: 0 }))).toMatch(/, and stayed on the task area throughout\.$/)
   })
 
   it('gives the latest value, the range across sessions and the global-median fallback', () => {

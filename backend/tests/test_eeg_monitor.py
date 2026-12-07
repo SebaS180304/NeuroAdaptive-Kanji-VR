@@ -1,5 +1,5 @@
 """
-M1b (tasks/plan.md; D-F6-254, D-F6-265): the live monitor's per-channel figures, exactly as the EEG chat's validation
+M1b (D-F6-254, D-F6-265): the live monitor's per-channel figures, exactly as the EEG chat's validation
 table (F4 Registro, 19 Nov 12:45, point 2). A pure function over live.py's buffer; it never touches the epoch cut.
 """
 

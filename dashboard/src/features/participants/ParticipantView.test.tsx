@@ -13,13 +13,13 @@ type Profile = Schemas['LearnerProfile']
 type Group = Schemas['ProfileAdaptationGroup']
 
 const session: Row = {
-  session_id: '', participant_id: 'p1', external_code: 'P01', condition: 'STATIC', status: 'COMPLETED',
+  session_id: '', participant_id: 'p1', external_code: 'T01', condition: 'STATIC', status: 'COMPLETED',
   visit_number: 1, created_at: '2026-10-14T05:00:00Z', projection_status: 'PROJECTED', trial_count: 60,
   decision_count: null, accuracy: 0.8, open_error_count: 0, last_state: 'S9_SESSION_SUMMARY',
   mean_rt_ms: 1834.4, head_away_count: 3, head_away_ms: 12_400, before_pretest: false,
 }
 const DONE: Detail = {
-  id: 'p1', external_code: 'P01', created_at: '2026-10-01T03:00:00Z', pretest_status: 'COMPLETED',
+  id: 'p1', external_code: 'T01', created_at: '2026-10-01T03:00:00Z', pretest_status: 'COMPLETED',
   pretest_answered: 18, pretest_completed_at: '2026-10-12T05:00:00Z', session_count: 3,
   conditions: ['STATIC', 'BEHAVIOR_ADAPTIVE'], last_session_at: '2026-10-16T05:00:00Z', last_session_accuracy: 0.9,
   previous_japanese_experience: true, flagged_count: 1,
@@ -145,7 +145,7 @@ describe('learner profile (F-PROFILE)', () => {
   it('answers the three questions with the latest practice, the groups and the trend', async () => {
     show(DONE)
     const p = await learnerProfile()
-    expect(p).toHaveTextContent('In practice (S6) of the latest session, P01 answered 7 of 8 correctly, taking about 2.0 s per answer')
+    expect(p).toHaveTextContent('In practice (S6) of the latest session, T01 answered 7 of 8 correctly, taking about 2.0 s per answer')
     expect(within(p).getByRole('row', { name: /Correct in practice/ })).toHaveTextContent('7 of 86–7 of 8')
     expect(within(p).getByLabelText('Too few T2 trials in practice; this uses the overall median.')).toBeInTheDocument()
     expect(p).toHaveTextContent('From practice (S6) of 2 completed sessions: 1 STATIC, 1 adaptive.')
@@ -212,7 +212,7 @@ describe('learner profile (F-PROFILE)', () => {
       expect(within(p).getByRole('heading', { name: 'No profile yet.' })).toBeInTheDocument()
       expect(p).toHaveTextContent('A summary of the completed sessions. It describes what happened')
       expect(p).toHaveTextContent('No profile computed')
-      expect(p).toHaveTextContent('P01 has no completed session yet. The profile appears after the first one. Pre-test done on 2026-10-12.')
+      expect(p).toHaveTextContent('T01 has no completed session yet. The profile appears after the first one. Pre-test done on 2026-10-12.')
       expect(p.textContent).not.toMatch(/abort|failed|incomplete|dropped|didn't finish/i)
       cleanup()
     }
@@ -229,7 +229,7 @@ describe('participant view, pre-test not complete', () => {
     const f = await facts()
     expect(f).toHaveTextContent("Not complete. Unity can't start a session yet.")
     expect(within(f).getByRole('link', { name: 'Open the pre-test' })).toHaveAttribute('href', '/pretest')
-    expect(await learnerProfile()).toHaveTextContent('P01 has no completed session yet. The profile appears after the first one.')
+    expect(await learnerProfile()).toHaveTextContent('T01 has no completed session yet. The profile appears after the first one.')
     expect((await learnerProfile()).textContent).not.toMatch(/Pre-test done/)
   })
 

@@ -13,7 +13,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('rail entry "Live monitor" (§1)', () => {
   it('is the second item, says Live and names the running session', async () => {
     mockApi({
-      'GET /api/research/live/current': () => json({ session_id: SID, external_code: 'P03' }),
+      'GET /api/research/live/current': () => json({ session_id: SID, external_code: 'T03' }),
       'GET /api/research/sessions?': never,
     })
     renderApp('/quality')
@@ -22,7 +22,7 @@ describe('rail entry "Live monitor" (§1)', () => {
     expect(within(rail).getAllByRole('link')[1]).toBe(item)
     expect(item).toHaveAttribute('href', '/monitor')
     expect(item).not.toHaveAttribute('target')
-    expect(item).toHaveAttribute('title', 'Opens the live session monitor for P03, session b7d2e019. Read-only.')
+    expect(item).toHaveAttribute('title', 'Opens the live session monitor for T03, session b7d2e019. Read-only.')
     expect(within(item).getByText('Live')).toBeInTheDocument()
   })
 
@@ -38,7 +38,7 @@ describe('rail entry "Live monitor" (§1)', () => {
 describe('the monitor', () => {
   const snapshot = (status: string) => ({
     generated_at: '2026-11-20T10:21:47+09:00',
-    session: { session_id: SID, external_code: 'P03', condition: 'MULTIMODAL_ADAPTIVE', set: 'B', visit: 2, status,
+    session: { session_id: SID, external_code: 'T03', condition: 'MULTIMODAL_ADAPTIVE', set: 'B', visit: 2, status,
       stage: 'S9_SESSION_SUMMARY', stage_entered_ms: 1, elapsed_ms: 2_000, completed_at: '2026-11-20T01:21:47Z' },
     sync: null, indices: { reference: null, last: null, windows: { counted: 0, with_eeg: 0 }, trace: [] },
     decisions: [], events: [], system: null, signal_quality: null,

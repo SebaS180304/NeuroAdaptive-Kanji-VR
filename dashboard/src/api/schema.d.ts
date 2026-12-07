@@ -127,6 +127,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/participants/{participant_id}/final-eval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Final Eval */
+        get: operations["get_final_eval_participants__participant_id__final_eval_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/participants/{participant_id}/final-eval/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_participants__participant_id__final_eval_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/participants/{participant_id}/final-eval/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Answer
+         * @description Auto-grade only; nothing is stored.
+         */
+        post: operations["check_answer_participants__participant_id__final_eval_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/participants/{participant_id}/final-eval/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer */
+        post: operations["answer_participants__participant_id__final_eval_responses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/research/participants": {
         parameters: {
             query?: never;
@@ -346,6 +417,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/research/sessions/{session_id}/live/traces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live Traces
+         * @description TR (D-F6-301 (5)): what live.py wrote for the traces panel, read only. Off: empty, with the reason.
+         */
+        get: operations["live_traces_research_sessions__session_id__live_traces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/research/live/current": {
         parameters: {
             query?: never;
@@ -490,6 +581,35 @@ export interface components {
          * @enum {string}
          */
         ExperimentalCondition: "STATIC" | "BEHAVIOR_ADAPTIVE" | "MULTIMODAL_ADAPTIVE";
+        /** FinalEvalStart */
+        FinalEvalStart: {
+            /**
+             * Modality
+             * @enum {string}
+             */
+            modality: "IN_PERSON" | "REMOTE";
+            /**
+             * Verbal Consent
+             * @constant
+             * @enum {boolean}
+             */
+            verbal_consent: true;
+        };
+        /**
+         * FinalEvalState
+         * @description Final evaluation (D-F6-377 (1)): the pre-test's item format over 15 studied kanji and 5 never shown.
+         */
+        FinalEvalState: {
+            /** Modality */
+            modality: ("IN_PERSON" | "REMOTE") | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Answered */
+            answered: number;
+            /** Total */
+            total: number;
+            next: components["schemas"]["PretestItem"] | null;
+        };
         /** Flagged */
         Flagged: {
             /** Set */
@@ -535,6 +655,23 @@ export interface components {
             /** Trend */
             trend: components["schemas"]["ProfileTrendPoint"][];
         };
+        /**
+         * LiveAutorun
+         * @description Option A of D-F6-338 (4): read from the newest autorun log. The page writes the words.
+         */
+        LiveAutorun: {
+            /** Recorder */
+            recorder: ("RECORDING" | "STOPPED" | "MANUAL") | null;
+            /**
+             * Autorun
+             * @enum {string}
+             */
+            autorun: "WAITING_FOR_PLAY" | "RUNNING" | "CLOSING" | "ENDED" | "NO_LOG";
+            /** Exit Code */
+            exit_code: number | null;
+            /** Not Closing */
+            not_closing: boolean;
+        };
         /** LiveCurrent */
         LiveCurrent: {
             /** Session Id */
@@ -574,6 +711,10 @@ export interface components {
             eeg_theta_z: number | null;
             /** Eeg Effect */
             eeg_effect: string | null;
+            /** Eeg Dense */
+            eeg_dense?: boolean | null;
+            /** Eeg Dense Applies */
+            eeg_dense_applies?: boolean | null;
         };
         /** LiveEvent */
         LiveEvent: {
@@ -637,6 +778,9 @@ export interface components {
             system: components["schemas"]["LiveSystem"] | null;
             /** Signal Quality */
             signal_quality: Record<string, unknown> | null;
+            autorun?: components["schemas"]["LiveAutorun"] | null;
+            /** Layout */
+            layout?: Record<string, unknown> | null;
         };
         /** LiveSync */
         LiveSync: {
@@ -689,6 +833,15 @@ export interface components {
             /** Completed At */
             completed_at: string | null;
         };
+        /** LiveTraceBin */
+        LiveTraceBin: {
+            /** T Ms */
+            t_ms: number;
+            /** Mins */
+            mins: number[];
+            /** Maxs */
+            maxs: number[];
+        };
         /** LiveTracePoint */
         LiveTracePoint: {
             /** Start Ms */
@@ -697,6 +850,26 @@ export interface components {
             ei_z: number | null;
             /** Theta Z */
             theta_z: number | null;
+        };
+        /**
+         * LiveTraces
+         * @description TR (D-F6-301 (5)): the monitor's 8-channel traces since a session ms. Display only.
+         */
+        LiveTraces: {
+            /** On */
+            on: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Labels */
+            labels: string[];
+            /** Bins */
+            bins: components["schemas"]["LiveTraceBin"][];
+            /** Now */
+            now: Record<string, unknown> | null;
+            /** Stages */
+            stages: Record<string, unknown>[];
+            /** Excluded */
+            excluded: string | null;
         };
         /** LiveWindows */
         LiveWindows: {
@@ -2020,6 +2193,142 @@ export interface operations {
             };
         };
     };
+    get_final_eval_participants__participant_id__final_eval_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinalEvalState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_participants__participant_id__final_eval_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinalEvalStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinalEvalState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_answer_participants__participant_id__final_eval_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PretestCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PretestGrade"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_participants__participant_id__final_eval_responses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PretestAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinalEvalState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_participants_research_participants_get: {
         parameters: {
             query?: never;
@@ -2368,6 +2677,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LiveSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_traces_research_sessions__session_id__live_traces_get: {
+        parameters: {
+            query?: {
+                /** @description session ms of the last bin held */
+                since?: number;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveTraces"];
                 };
             };
             /** @description Validation Error */

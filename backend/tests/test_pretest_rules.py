@@ -1,5 +1,5 @@
 """
-Kanji pre-test substitution rules (spec §13.2, tasks/plan.md): validity of a
+Kanji pre-test substitution rules (spec §13.2): validity of a
 reserve kanji against a participant's effective set, and best-fit ranking.
 No database.
 """

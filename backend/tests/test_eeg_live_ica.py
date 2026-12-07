@@ -1,5 +1,5 @@
 """
-I1 (tasks/plan.md, Fri 20 night; D-F6-275, D-F6-276): option (3) live in live.Buffer, rule "ica". Before S6 the
+I1 (Fri 20 night; D-F6-275, D-F6-276): option (3) live in live.Buffer, rule "ica". Before S6 the
 epochs are cut as option (2); at S6's entry (+ EDGE_S) the ICA is fitted on S4 → S6 and every epoch centred in S6 or
 later is cut on the corrected signal, without the blink rule. Not identified, a failed fit, Fp1 out before S6, or a
 channel out after S6 → option (2) (D-F6-253 (2), D-F6-276 (2)). The reference carries the matrix. No LSL, no database.

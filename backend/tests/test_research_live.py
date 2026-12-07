@@ -1,5 +1,5 @@
 """
-M1a (tasks/plan.md, Thu 19; D-F6-231, D-F6-234, D-F6-247, D-F6-254): the live monitor's read endpoint.
+M1a (Thu 19; D-F6-231, D-F6-234, D-F6-247, D-F6-254): the live monitor's read endpoint.
 GET /research/sessions/{id}/live gives one snapshot of what the database already holds (V1.13): top bar, sync,
 live indices (the word from the last decision's z, the per-epoch trace against the reference), decisions, the event
 console and system lines. The per-channel figures (M1b) are null until live.py writes them. GET /research/live/current
@@ -183,6 +183,53 @@ async def test_mi_without_s4_eyes_open_epochs_leaves_s5_without_a_value(client, 
     assert five["unit"] == "z" and five["ei"] is None and s["eyes_closed_ms"] is None
 
 
+# ---------- MI outside S7 (D-F6-308 (3), D-F6-309 (4), D-F6-320): MONITOR_INDICES_WINDOW ----------
+
+@pytest.fixture
+def window_on(monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "monitor_indices_window", True)
+
+
+@pytest.mark.asyncio
+async def test_with_the_window_switch_off_mi_is_as_before(client, whole_session, mi_on):
+    s = (await client.get(f"/research/sessions/{whole_session}/live")).json()["indices"]["session"]
+    assert "view" not in s and "at_ms" not in s["ica"]
+    assert all(set(e) == {"i", "start_ms", "state", "trial_id", "valid", "grey", "excluded", "unit", "ei", "theta"}
+               for e in s["epochs"])
+
+
+@pytest.mark.asyncio
+async def test_the_window_switch_alone_adds_nothing_without_mi(client, whole_session, window_on):
+    assert (await client.get(f"/research/sessions/{whole_session}/live")).json()["indices"]["session"] is None
+
+
+@pytest.mark.asyncio
+async def test_the_window_view_gives_ln_everywhere_and_the_ica_time(client, whole_session, mi_on, window_on):
+    s = (await client.get(f"/research/sessions/{whole_session}/live")).json()["indices"]["session"]
+    assert s["view"] == "window"
+    ep = {e["i"]: e for e in s["epochs"]}
+    # S5 and S7: ln of the index, beside the z the S7 view keeps using
+    assert ep[20]["ln_ei"] == pytest.approx(2.0) and ep[20]["ln_theta"] == pytest.approx(1.0) and ep[20]["unit"] == "z"
+    assert ep[0]["ln_ei"] == pytest.approx(1.0) and ep[0]["ei"] == pytest.approx(1.0)
+    assert ep[31]["ln_ei"] is None and ep[31]["ln_theta"] is None      # POOR: no value
+    assert ep[10]["end_ms"] == 110_000
+    assert s["ica"]["at_ms"] == 301_000                                # S6 entry + EDGE_S: when live.py fits it
+    assert s["ica"]["switch_ms"] is None and s["ica"]["switch_channel"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_switch_to_rule_2_after_s6_carries_its_own_time_and_channel(client, whole_session, mi_on, window_on):
+    # //review: F3 out in S4 (bad_channel_from_ms is the first channel's), Pz out in S7 switches to rule (2)
+    await _exec("UPDATE eeg_sessions SET ica = CAST(:m AS jsonb), bad_channel = 'F3,Pz', bad_channel_from_ms = 150000 "
+                "WHERE session_id = :s", s=whole_session, m=json.dumps(
+                    {"identified": True, "corr": 0.8, "switched_to_nosound_at": 420.0, "switch_reason": "Pz out after S6"}))
+    ica = (await client.get(f"/research/sessions/{whole_session}/live")).json()["indices"]["session"]["ica"]
+    # the fixture's epochs have lsl_start 0 at start_ms = epoch 0's 0 ms: LSL 420 s is session 420 000 ms
+    assert ica["switch_ms"] == 420_000 and ica["switch_channel"] == "Pz"
+
+
 @pytest.mark.asyncio
 async def test_the_per_channel_figures_appear_when_live_py_writes_them(client, live_session):   # M1b
     snap = {"channels": [{"label": "Fp1", "l60_uv": 112.0, "rms_uv": 14.0, "over_pct": 0.8, "status": "OK",
@@ -192,3 +239,80 @@ async def test_the_per_channel_figures_appear_when_live_py_writes_them(client, l
                 s=live_session, m=json.dumps(snap))
     sq = (await client.get(f"/research/sessions/{live_session}/live")).json()["signal_quality"]
     assert sq["channels"][0]["status"] == "OK" and sq["session_60_uv"] == 102.0 and 0 <= sq["age_s"] < 5
+
+
+# ---------- TR3 (D-F6-301 (5)): GET /research/sessions/{id}/live/traces ----------
+
+@pytest.fixture
+def tr_on(monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "eeg_monitor_traces", True)
+
+
+async def _bins(sid, times):
+    for t in times:
+        await _exec("INSERT INTO eeg_trace_bins (session_id, t_ms, mins, maxs) VALUES (:s, :t, :a, :b)",
+                    s=sid, t=t, a=[-1.0] * 8, b=[1.0] * 8)
+    await _exec("UPDATE eeg_sessions SET traces_now = CAST(:n AS jsonb), traces_at = now(), bad_channel = 'Fz' "
+                "WHERE session_id = :s", s=sid, n=json.dumps({"rms_uv": [15.0] * 8, "t_ms": times[-1], "taps": [41_500]}))
+
+
+@pytest.mark.asyncio
+async def test_traces_off_answer_empty_with_the_reason(client, live_session):
+    r = (await client.get(f"/research/sessions/{live_session}/live/traces")).json()
+    assert r["on"] is False and r["bins"] == [] and r["now"] is None and "off" in r["reason"]
+
+
+@pytest.mark.asyncio
+async def test_traces_give_the_bins_after_since_the_now_values_taps_and_stages(client, live_session, tr_on):
+    await _bins(live_session, [40_000, 40_040, 40_080])
+    r = (await client.get(f"/research/sessions/{live_session}/live/traces", params={"since": 40_000})).json()
+    assert r["on"] is True and r["reason"] is None
+    assert [b["t_ms"] for b in r["bins"]] == [40_040, 40_080] and r["bins"][0]["maxs"] == [1.0] * 8
+    assert r["labels"] == ["Fp1", "F3", "Fz", "F4", "Cz", "P3", "Pz", "P4"]
+    assert r["now"]["rms_uv"] == [15.0] * 8 and r["now"]["taps"] == [41_500] and 0 <= r["now"]["age_s"] < 5
+    assert r["excluded"] == "Fz" and r["stages"][-1]["state"] == S7
+    assert (await client.get(f"/research/sessions/{live_session}/live/traces")).json()["bins"][0]["t_ms"] == 40_000
+
+
+@pytest.mark.asyncio
+async def test_traces_of_an_unknown_session_are_404(client, tr_on):
+    assert (await client.get("/research/sessions/00000000-0000-0000-0000-000000000000/live/traces")).status_code == 404
+
+
+# ---------- option A of D-F6-338 (4): the LabRecorder and autorun lines, behind MONITOR_AUTORUN_STATUS ----------
+
+@pytest.mark.asyncio
+async def test_with_the_autorun_switch_off_the_snapshot_says_nothing_of_autorun(client, live_session, tmp_path, monkeypatch):
+    from app.eeg import autorun_status
+
+    monkeypatch.setattr(autorun_status, "LOG_DIR", tmp_path)
+    (tmp_path / "autorun-20261130-000000.log").write_text(f"session {live_session}\nRECORDING (automatic): x\n", encoding="utf-8")
+    assert (await client.get(f"/research/sessions/{live_session}/live")).json()["autorun"] is None
+
+
+@pytest.mark.asyncio
+async def test_with_the_autorun_switch_on_the_snapshot_reads_the_newest_log(client, live_session, tmp_path, monkeypatch):
+    from app.config import get_settings
+    from app.eeg import autorun_status
+
+    monkeypatch.setattr(get_settings(), "monitor_autorun_status", True)
+    monkeypatch.setattr(autorun_status, "LOG_DIR", tmp_path)
+    url = f"/research/sessions/{live_session}/live"
+    no_log = {"recorder": None, "autorun": "NO_LOG", "exit_code": None, "not_closing": False}
+    assert (await client.get(url)).json()["autorun"] == no_log                     # no log: the page says "No log" (§9, D-F6-361)
+    log = tmp_path / "autorun-20261130-000000.log"
+    log.write_text(f"session {live_session}\nRECORDING (automatic): x\n", encoding="utf-8")
+    assert (await client.get(url)).json()["autorun"] == {"recorder": "RECORDING", "autorun": "RUNNING", "exit_code": None,
+                                                          "not_closing": False}
+    # COMPLETED 40 s ago and autorun has not stopped the recorder: the warning of 30 Nov, 18:26
+    await _exec("UPDATE experiment_sessions SET status = 'COMPLETED', completed_at = now() - interval '40 seconds' "
+                "WHERE id = :s", s=live_session)
+    assert (await client.get(url)).json()["autorun"]["not_closing"] is True
+    log.write_text(log.read_text(encoding="utf-8") + "recording stopped (LabRecorderCLI exit 0)\nautorun ended · exit code 0\n",
+                   encoding="utf-8")
+    assert (await client.get(url)).json()["autorun"] == {"recorder": "STOPPED", "autorun": "ENDED", "exit_code": 0,
+                                                          "not_closing": False}
+    (tmp_path / "autorun-20261130-999999.log").write_text("session 99999999-0000-0000-0000-000000000000\n", encoding="utf-8")
+    assert (await client.get(url)).json()["autorun"] == no_log                     # the newest log is another session's

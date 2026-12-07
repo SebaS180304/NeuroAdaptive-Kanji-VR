@@ -14,8 +14,8 @@ const kanji = [
   { kanji_id: 'KANJI_ISHI', kanji: '石', meaning: 'stone', reading: 'いし' },
 ]
 const form = (saved: object | null = null) => ({
-  session_id: SID, participant_code: 'P01', visit_number: 2,
-  evaluated_session_id: '65af2fe4-b620-4cb2-98ff-d48a89b70f8a', evaluated_kanji_set: 'A',
+  session_id: SID, participant_code: 'T01', visit_number: 2,
+  evaluated_session_id: 'eeeeeeee-0000-0000-0000-000000000005', evaluated_kanji_set: 'A',
   learned_at: '2026-11-16T09:18:34Z', kanji, saved,
   board_text: ['Last time you learned some kanji. Tell the researcher everything you remember about them.', 'Say it out loud.'],
 })
@@ -30,9 +30,9 @@ describe('block R free recall (V1.12, D-F6-226)', () => {
     mockApi({ [`GET ${PATH}`]: () => json(form()) })
     renderApp(`/sessions/${SID}/recall`)
     expect(await screen.findByRole('heading', { name: 'Free recall' })).toBeInTheDocument()
-    expect(screen.getByText('P01')).toBeInTheDocument()
+    expect(screen.getByText('T01')).toBeInTheDocument()
     expect(screen.getByText('Visit 2, block R part 1 of 3')).toBeInTheDocument()
-    expect(screen.getByText('65af2fe4')).toBeInTheDocument()
+    expect(screen.getByText('eeeeeeee')).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()          // focus mode: no rail
     expect(screen.getByText(/Meaning: the meaning or a clear synonym, in any language\. Reading: the Japanese reading, said close enough to recognise\. Anything you're unsure about goes in "What they said", without a mark\. There is no mark for a partial answer\./)).toBeInTheDocument()
     expect(screen.getByText(/Last time you learned some kanji/)).toBeInTheDocument()

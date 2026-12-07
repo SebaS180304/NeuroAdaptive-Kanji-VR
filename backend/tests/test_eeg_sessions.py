@@ -1,5 +1,5 @@
 """
-F4 S2 (tasks/plan.md, L2): one eeg_sessions row per session (migration 0010).
+F4 S2 (L2): one eeg_sessions row per session (migration 0010).
 AURA sends no channel labels, so the montage lives here (D-F6-127, P9).
 """
 

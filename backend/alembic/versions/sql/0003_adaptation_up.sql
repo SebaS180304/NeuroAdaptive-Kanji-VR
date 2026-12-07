@@ -18,7 +18,7 @@
 --   * v_adaptations: each decision with what Unity did with it
 --
 -- Rows written before this migration are projected by running
--- project_session() for each session (database/backfill_projection.sql).
+-- project_session() for each session.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------

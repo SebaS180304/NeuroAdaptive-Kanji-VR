@@ -53,13 +53,40 @@ and the other verification outputs.
 ## The live monitor
 
 `http://127.0.0.1:5300/monitor` on the second screen, read-only. It follows the session in progress;
-`/monitor/<session id>` pins one. Its panels: signal quality per channel (M1b, when
-`EEG_MONITOR_LIVE=true`), live indices (per epoch with `MONITOR_LIVE_INDICES=true`), adaptation
-decisions, sync, system and the event console. From S4 to S8 nobody touches the PC.
+`/monitor/<session id>` pins one. Its panels: signal quality per channel, live indices, adaptation
+decisions, the eight channel traces, system and sync, and the event console. Which panels show depends
+on the display-only switches in [Settings](env.md). From S4 to S8 nobody touches the PC. Every panel is
+described in [Research portal](portal.md#live-session-monitor).
+
+## Block R (visits 2–4)
+
+Each visit after the first starts with an unannounced retention block on the previous visit's kanji set,
+before S1: a free recall that the researcher marks in the portal's form (the researcher ends it with
+the **R** key in Unity), a yes/no recognition, and 15 multiple-choice trials. See
+[Study protocol](protocol.md#block-r-delayed-retention).
 
 ## After the session
 
 - Wait for `exit code 0` before closing `autorun`. Network back on.
 - Export for the EEG analysis without the XDF (the recording never leaves the PC): the session's rows
   read-only, `replay --rule <rule>` in the container, the frame hitches from the XDF, `ocul.py`. The
-  scripts of each export sit next to it in the drafts' export folders.
+  scripts of each export are kept next to it, outside the repository.
+
+## Visit 4 (no cap)
+
+Visit 4 is short and uses no EEG at all: no cap, no `preflight`, no `autorun`, no LabRecorder and no sync
+taps. Unity does not need to be reopened. Two checks stay:
+
+1. Read the `SessionBootstrap` values in the Inspector aloud before Play (participant code, condition,
+   kanji set, visit). Without a fresh Unity, the Inspector can still hold the previous visit's values.
+2. The backend must be up and the new session must appear in the portal before the participant starts,
+   because block R and the final evaluation are stored there.
+
+The visit is block R on the third set, then the **final evaluation** in the portal: the 15 kanji the
+participant studied plus 5 never-shown kanji, 20 in all, one at a time. No menu leads to it: open
+`http://127.0.0.1:5300/final/<participant id>` (the id is in the address of the participant's page).
+The researcher first picks how it is taken (*In person* or *Remote*) and ticks the verbal consent; it
+cannot be redone or edited. For each kanji the participant says whether they know it (*No*, *Not sure*,
+*Yes*) and, with *Not sure* or *Yes*, writes its reading and its meaning. The portal scores each answer as it is saved. The official score is a later blind re-scoring of all
+answers, without participant, condition or visit (see [Study protocol](protocol.md#final-evaluation-visit-4)).
+

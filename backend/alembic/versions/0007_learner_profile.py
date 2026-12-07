@@ -5,8 +5,7 @@ Revises: 0006
 Create Date: 2026-10-21
 
 Same pattern as 0002-0006: the SQL lives in sql/0007_learner_profile_up.sql and
-sql/0007_learner_profile_down.sql and runs as is. Design: tasks/plan.md,
-"Architecture decisions: Learner Profile v1".
+sql/0007_learner_profile_down.sql and runs as is.
 """
 
 from pathlib import Path

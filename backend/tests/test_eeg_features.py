@@ -1,5 +1,5 @@
 """
-F4 S3 (tasks/todo.md, M4): app/eeg/features.py, the indices of an epoch.
+F4 S3 (M4): app/eeg/features.py, the indices of an epoch.
 Formulas: Reevaluacion_EEG_Justificacion.md §4.4.1 to §4.4.4 (D-F6-73, D-F6-129).
 """
 

@@ -4,7 +4,7 @@ Game Flow v1 Unity Design Specification.
 
 Nota de privacidad: no se guarda nombre ni ningun identificador
 directo. `external_code` es el codigo pseudonimizado que el
-investigador asigna fuera del sistema (p. ej. "P01"); el mapeo entre
+investigador asigna fuera del sistema (p. ej. "T01"); el mapeo entre
 codigo y persona real vive fuera de esta base de datos, como
 corresponde a datos de investigacion con participantes humanos.
 """

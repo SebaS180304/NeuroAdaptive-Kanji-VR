@@ -5,7 +5,7 @@ Revises: 0003
 Create Date: 2026-10-16
 
 Same pattern as 0002/0003: the SQL lives in sql/0004_kanji_pretest_up.sql and
-sql/0004_kanji_pretest_down.sql and runs as is. Design: tasks/plan.md.
+sql/0004_kanji_pretest_down.sql and runs as is.
 """
 
 from pathlib import Path

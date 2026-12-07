@@ -9,16 +9,16 @@ actually ran in, so a STATIC recording shows what the adaptive path would have
 done with the same behaviour.
 
     # from the database (inside the backend container), by id or id prefix
-    docker compose exec backend python -m app.adaptation.replay 87761ce6
+    docker compose exec backend python -m app.adaptation.replay 5c21a000
 
     # from an exported JSON (list of session_events rows, or {"events": [...]})
-    python -m app.adaptation.replay 87761ce6 --file tests/fixtures/prueba_fase_f3_events.json
+    python -m app.adaptation.replay 5c21a000 --file exported_events.json
 
     # one JSON object per S7 trial, for diffs and evidence
-    python -m app.adaptation.replay 87761ce6 --json
+    python -m app.adaptation.replay 5c21a000 --json
 
     # with another estimator version than the session's own
-    python -m app.adaptation.replay 678b7806 --version behavior-v2
+    python -m app.adaptation.replay 5c21a000 --version behavior-v2
 
     # as MULTIMODAL_ADAPTIVE, with the EEG of its XDF (X2). The container does not see the XDF folder and the PC's
     # venv has no psycopg2, so copy it in first (Git Bash: MSYS_NO_PATHCONV=1):
@@ -116,6 +116,18 @@ def hitches_per_state(markers: Iterable[tuple[float, Mapping[str, Any]]]) -> dic
     return out
 
 
+def ica_at(ica: dict | None, cut: list[dict], decision_ms: int) -> dict | None:
+    """The ICA model as live had it at a decision (D-F6-341): before the switch to option (2) it still held. The
+    switch is an LSL time (live.py); an epoch maps it to session ms, as research.py does. No epoch on the session
+    clock: no mapping, the model as it ended. Live learns of a switch 1-2 s later (EDGE_S and its write), so a decision
+    that close after it can differ from live (//review)."""
+    switched = (ica or {}).get("switched_to_nosound_at")
+    anchor = next((e for e in cut if e.get("lsl_start") is not None and e.get("start_ms") is not None), None)
+    if switched is None or anchor is None or decision_ms >= anchor["start_ms"] + (switched - anchor["lsl_start"]) * 1000:
+        return ica
+    return {k: v for k, v in ica.items() if k not in ("switched_to_nosound_at", "switch_reason")}
+
+
 def xdf_source(path: str, montage: dict, grid_origin: float | None = None, rule: str = "current"):
     """eeg_source for replay() from an XDF: epochs as live.py cuts them, the reference as live writes it.
     grid_origin: eeg_sessions.grid_origin_lsl, the live grid (D-F6-200 (1)); None = the XDF's first stamp."""
@@ -137,7 +149,9 @@ def xdf_source(path: str, montage: dict, grid_origin: float | None = None, rule:
     if buf.ica is not None:
         info["ica"] = {k: buf.ica.get(k) for k in ("identified", "reason", "component", "corr", "top_channel", "channels",
                                                    "fit_s", "switched_to_nosound_at", "switch_reason")}
-    return (lambda first_start_ms, decision_ms: window.evaluate(cut, first_start_ms, decision_ms, ref, sounds)), info
+    return (lambda first_start_ms, decision_ms: window.evaluate(
+        cut, first_start_ms, decision_ms, ref, sounds,
+        window.density_applies(rule, ica_at(buf.ica, cut, decision_ms)))), info
 
 
 def replay(events: Iterable[Mapping[str, Any]], version: str | None = None,
@@ -234,7 +248,7 @@ def xdf_of(session_prefix: str) -> tuple[str, dict, float | None]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Replay a session through the F5a estimator.")
-    parser.add_argument("session", help="session id or id prefix (e.g. 87761ce6)")
+    parser.add_argument("session", help="session id or id prefix (e.g. 5c21a000)")
     parser.add_argument("--file", type=Path, help="read events from a JSON export instead of the database")
     parser.add_argument("--json", action="store_true", help="one JSON object per S7 trial")
     parser.add_argument("--version", choices=ESTIMATOR_VERSIONS,

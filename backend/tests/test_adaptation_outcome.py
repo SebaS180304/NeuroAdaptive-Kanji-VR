@@ -1,12 +1,11 @@
 """
 F5a O4: outcome of each adaptation (app/adaptation/outcome.py; rule decided on 14 Oct).
 
-One test per row of the two tables in outcome.py, plus the replay of OBS_01
-and the live path (SessionAdaptationState) on the recordings. No database.
+One test per row of the two tables in outcome.py, plus the replay of the scripted
+session with slow errors (tests/scripted_sessions.py) and the live path over it. No database.
 """
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -26,9 +25,9 @@ from app.adaptation.estimator import ESTIMATOR_V1
 from app.adaptation.outcome import NEGATIVE, NEUTRAL, POSITIVE, UNCERTAIN, classify
 from app.adaptation.replay import replay
 from app.adaptation.state import ADAPTATION_OUTCOME, SessionAdaptationState
+from tests import scripted_sessions as S
 
-FIXTURE = Path(__file__).parent / "fixtures" / "prueba_fase_f3_events.json"
-OBS_01 = "87761ce6-c74d-4e9c-941f-8c3e0d8a64ad"
+SLOW = S.SLOW_ERRORS
 
 
 @pytest.fixture(autouse=True)
@@ -163,17 +162,16 @@ def test_outcome_serialises_for_the_event():
     assert json.loads(json.dumps(d)) == d
 
 
-# -- recordings --------------------------------------------------------------
+# -- scripted session --------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")
-def obs01():
-    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    return sorted((e for e in data["events"] if e["session_id"] == OBS_01), key=lambda e: e["id"])
+def slow():
+    return S.events(SLOW)
 
 
-def test_replay_obs01_outcomes(obs01):
-    _, rows = replay(obs01, ESTIMATOR_V1)
+def test_replay_slow_outcomes(slow):
+    _, rows = replay(slow, ESTIMATOR_V1)
     out = {r["trial"].trial_id: r["outcome"] for r in rows if r["outcome"] is not None}
     # the LAL raise of S7-010 resolved the overload in S7-011..013
     assert (out["S7-010"].outcome, out["S7-010"].reason_code) == (POSITIVE, "RESOLVED")
@@ -182,11 +180,11 @@ def test_replay_obs01_outcomes(obs01):
     assert (out["S7-015"].outcome, out["S7-015"].reason_code) == (NEUTRAL, "HELD_WITH_DROP")
 
 
-def test_live_path_marks_a_change_unity_never_applied(obs01):
-    # the recording was STATIC: S7-011 still reports LAL MEDIUM after the raise of S7-010
+def test_live_path_marks_a_change_unity_never_applied(slow):
+    # the script applies nothing: S7-011 still reports LAL MEDIUM after the raise of S7-010
     state = SessionAdaptationState("BEHAVIOR_ADAPTIVE", ESTIMATOR_V1)
     outcomes = []
-    for e in obs01:
+    for e in slow:
         state.feed(e["event_type"], e.get("payload") or {})
         outcomes += state.take_outcomes()
     assert len(outcomes) == 1
@@ -196,7 +194,7 @@ def test_live_path_marks_a_change_unity_never_applied(obs01):
 
 
 def _applied_copy(events):
-    """OBS_01 as if Unity had applied the raise of S7-010 (LAL HIGH from S7-011 on)."""
+    """The session as if Unity had applied the raise of S7-010 (LAL HIGH from S7-011 on)."""
     out = []
     for e in events:
         p = dict(e.get("payload") or {})
@@ -207,8 +205,8 @@ def _applied_copy(events):
     return out
 
 
-def test_live_path_classifies_after_the_cooldown_and_matches_replay(obs01):
-    events = _applied_copy(obs01)
+def test_live_path_classifies_after_the_cooldown_and_matches_replay(slow):
+    events = _applied_copy(slow)
     state = SessionAdaptationState("BEHAVIOR_ADAPTIVE", ESTIMATOR_V1)
     outcomes = []
     for e in events:
@@ -219,8 +217,8 @@ def test_live_path_classifies_after_the_cooldown_and_matches_replay(obs01):
     assert (first[1]["outcome"], first[1]["outcome_reason"]) == (POSITIVE, "RESOLVED")
 
 
-def test_rebuild_does_not_repeat_outcomes(obs01):
-    events = _applied_copy(obs01)
+def test_rebuild_does_not_repeat_outcomes(slow):
+    events = _applied_copy(slow)
     rebuilt = SessionAdaptationState.rebuild("BEHAVIOR_ADAPTIVE", events, ESTIMATOR_V1)
     assert rebuilt.take_outcomes() == []
 

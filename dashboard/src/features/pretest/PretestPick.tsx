@@ -95,6 +95,8 @@ export function PretestPick() {
                     <td className="px-4 whitespace-nowrap">{formatDate(p.created_at)}</td>
                     <td className="px-4"><PretestChip p={p} /></td>
                     <td className="px-6 text-right">
+                      {/* After the last visit (D-F6-377 (1)); it needs the completed pre-test. */}
+                      {p.pretest_status === 'COMPLETED' && <Link to={`/final/${p.id}`} className={`${ACTION.IN_PROGRESS[1]} mr-2`}>Final evaluation</Link>}
                       <Link to={`/pretest/${p.id}`} className={cls}>{label}</Link>
                     </td>
                   </tr>
