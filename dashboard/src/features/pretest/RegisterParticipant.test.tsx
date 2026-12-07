@@ -9,7 +9,7 @@ const created = (body: unknown) => json({ ...(body as object), id: 'new-id' }, 2
 afterEach(() => vi.unstubAllGlobals())
 
 async function fill(user: ReturnType<typeof userEvent.setup>, japanese: string) {
-  await user.type(screen.getByLabelText('Participant code'), 'P07')
+  await user.type(screen.getByLabelText('Participant code'), 'T07')
   await user.click(screen.getByLabelText(/Consent was obtained/))
   const q = (name: RegExp) => screen.getByRole('group', { name })
   await user.click(within(q(/How old are you/)).getByLabelText('25–34'))
@@ -24,7 +24,7 @@ describe('pre-test, register a participant (V1.10)', () => {
     mockApi({})
     const user = userEvent.setup()
     renderApp('/pretest/register')
-    await user.type(screen.getByLabelText('Participant code'), 'P07')
+    await user.type(screen.getByLabelText('Participant code'), 'T07')
     const save = screen.getByRole('button', { name: 'Save registration' })
     expect(save).toBeDisabled()
     expect(screen.getByRole('status', { name: 'Confirm consent to continue' })).toBeInTheDocument()
@@ -36,7 +36,7 @@ describe('pre-test, register a participant (V1.10)', () => {
   it('sends both parts in one POST, "Prefer not to answer" as null', async () => {
     const calls = mockApi({
       'POST /api/participants': created,
-      'GET /api/participants/new-id': () => json({ id: 'new-id', external_code: 'P07' }),
+      'GET /api/participants/new-id': () => json({ id: 'new-id', external_code: 'T07' }),
       'GET /api/participants/new-id/pretest': () => json({ completed: false, completed_at: null, answered: 0,
         next: { kanji_id: 'K', kanji: '月' }, substitutions: [], flagged: [] }),
     })
@@ -45,7 +45,7 @@ describe('pre-test, register a participant (V1.10)', () => {
     await fill(user, 'No')
     await user.click(screen.getByRole('button', { name: 'Save registration' }))
     expect(calls[0]).toEqual({ key: 'POST /api/participants', body: {
-      external_code: 'P07', consent_obtained: true, age_range: '25-34',
+      external_code: 'T07', consent_obtained: true, age_range: '25-34',
       previous_japanese_experience: false, previous_kanji_experience: false,
       previous_vr_experience: null, self_rated_attention_difficulty: 'VERY_OFTEN',
     } })

@@ -8,7 +8,7 @@ import { renderApp } from '@/test/render'
 type Row = Schemas['ResearchSession']
 
 const base: Row = {
-  session_id: '', participant_id: 'p1', external_code: 'P01', condition: 'STATIC', status: 'COMPLETED',
+  session_id: '', participant_id: 'p1', external_code: 'T01', condition: 'STATIC', status: 'COMPLETED',
   visit_number: 1, created_at: '2026-10-14T05:00:00Z', projection_status: 'PROJECTED',
   trial_count: 60, decision_count: null, accuracy: 0.8163, open_error_count: 0,
   last_state: 'S9_SESSION_SUMMARY',
@@ -17,10 +17,10 @@ const ROWS: Row[] = [
   { ...base, session_id: 'aaaaaaaa-0000-0000-0000-000000000001', condition: 'BEHAVIOR_ADAPTIVE', decision_count: 12 },
   { ...base, session_id: 'bbbbbbbb-0000-0000-0000-000000000002', status: 'ABORTED', open_error_count: 3,
     last_state: 'S7_EXPERIMENTAL_RETRIEVAL', created_at: '2026-10-10T05:00:00Z' },
-  { ...base, session_id: 'cccccccc-0000-0000-0000-000000000003', participant_id: 'p2', external_code: 'OBS_01',
+  { ...base, session_id: 'cccccccc-0000-0000-0000-000000000003', participant_id: 'p2', external_code: 'DEMO01',
     status: 'CREATED', projection_status: 'NOT_PROJECTED', trial_count: null, accuracy: null, visit_number: 2, last_state: null,
     created_at: '2026-10-05T05:00:00Z' },
-  { ...base, session_id: 'dddddddd-0000-0000-0000-000000000004', participant_id: 'p2', external_code: 'OBS_01',
+  { ...base, session_id: 'dddddddd-0000-0000-0000-000000000004', participant_id: 'p2', external_code: 'DEMO01',
     condition: 'BEHAVIOR_ADAPTIVE', status: 'CREATED', projection_status: 'NO_DATA', trial_count: null,
     accuracy: null, last_state: null, created_at: '2026-10-01T05:00:00Z' },
 ]
@@ -69,7 +69,7 @@ describe('session list (V1.1)', () => {
     const t = await table()
     expect(within(t).getByRole('link', { name: 'aaaaaaaa' })).toHaveAttribute(
       'href', '/sessions/aaaaaaaa-0000-0000-0000-000000000001')
-    expect(within(t).getAllByRole('link', { name: 'OBS_01' })[0]).toHaveAttribute('href', '/participants/p2')
+    expect(within(t).getAllByRole('link', { name: 'DEMO01' })[0]).toHaveAttribute('href', '/participants/p2')
   })
 
   it('counts sessions by condition, and not projected apart', async () => {
@@ -83,7 +83,7 @@ describe('session list (V1.1)', () => {
   it('combines the filters, and clears them', async () => {
     const user = userEvent.setup()
     const t = await table()
-    await user.type(screen.getByLabelText('Participant'), 'obs')
+    await user.type(screen.getByLabelText('Participant'), 'demo')
     expect(ids(t)).toEqual(['cccccccc', 'dddddddd'])
     await user.selectOptions(screen.getByLabelText('Condition'), 'Static')
     expect(ids(t)).toEqual(['cccccccc'])

@@ -11,7 +11,7 @@ const state = (modality: string | null, answered: number, next: string | null, d
   next: next && { kanji_id: `ID_${next}`, kanji: next },
 })
 const routes = (s: object, more = {}) => ({
-  [`GET /api/participants/${PID}`]: () => json({ id: PID, external_code: 'P07' }),
+  [`GET /api/participants/${PID}`]: () => json({ id: PID, external_code: 'T07' }),
   [`GET ${BASE}`]: () => json(s),
   ...more,
 })

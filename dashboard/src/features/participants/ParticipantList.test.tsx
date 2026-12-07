@@ -12,12 +12,12 @@ const base: Row = {
   last_session_at: null, last_session_accuracy: null, previous_japanese_experience: null, flagged_count: null,
 }
 const ROWS: Row[] = [
-  { ...base, id: 'p1', external_code: 'P01', pretest_status: 'COMPLETED', pretest_answered: 18,
+  { ...base, id: 'p1', external_code: 'T01', pretest_status: 'COMPLETED', pretest_answered: 18,
     pretest_completed_at: '2026-10-12T05:00:00Z', session_count: 2, conditions: ['STATIC', 'BEHAVIOR_ADAPTIVE'],
     last_session_at: '2026-10-14T05:00:00Z', last_session_accuracy: 0.8163, flagged_count: 1 },
-  { ...base, id: 'p2', external_code: 'P02', pretest_status: 'IN_PROGRESS', pretest_answered: 3,
+  { ...base, id: 'p2', external_code: 'T02', pretest_status: 'IN_PROGRESS', pretest_answered: 3,
     previous_japanese_experience: true },
-  { ...base, id: 'p3', external_code: 'OBS_01', session_count: 1, conditions: ['STATIC'],
+  { ...base, id: 'p3', external_code: 'DEMO01', session_count: 1, conditions: ['STATIC'],
     last_session_at: '2026-10-05T07:19:29Z', last_session_accuracy: null, flagged_count: null },
 ]
 
@@ -41,14 +41,14 @@ function codes(t: HTMLElement) {
 describe('participant list (V1.11)', () => {
   it('shows one row per participant with the figures from the API', async () => {
     const t = await table()
-    expect(codes(t)).toEqual(['P01', 'P02', 'OBS_01'])
-    const p1 = within(t).getByRole('row', { name: /P01/ })
+    expect(codes(t)).toEqual(['T01', 'T02', 'DEMO01'])
+    const p1 = within(t).getByRole('row', { name: /T01/ })
     expect(p1).toHaveTextContent('Completed 2026-10-12')
     expect(p1).toHaveTextContent('Static')
     expect(p1).toHaveTextContent('Behavior-adaptive')
     expect(p1).toHaveTextContent('81.6 %')
     expect(p1).toHaveTextContent('Kanji kept with no substitute')
-    const p2 = within(t).getByRole('row', { name: /P02/ })
+    const p2 = within(t).getByRole('row', { name: /T02/ })
     expect(p2).toHaveTextContent('In progress, 3 answered')
     expect(p2).toHaveTextContent('Previous Japanese study reported')
     expect(screen.getByText(/^3 participants registered\./)).toBeInTheDocument()
@@ -56,34 +56,34 @@ describe('participant list (V1.11)', () => {
 
   it('shows a missing value as a dash with its reason, never as zero', async () => {
     const t = await table()
-    const obs = within(t).getByRole('row', { name: /OBS_01/ })
+    const obs = within(t).getByRole('row', { name: /DEMO01/ })
     const dash = within(obs).getByTitle('No answered trials in the last session')
     expect(dash).toHaveTextContent('—')
-    expect(within(within(t).getByRole('row', { name: /P02/ })).getAllByTitle('No sessions yet')).toHaveLength(2)
+    expect(within(within(t).getByRole('row', { name: /T02/ })).getAllByTitle('No sessions yet')).toHaveLength(2)
   })
 
   it('links each code to its participant page', async () => {
     const t = await table()
-    expect(within(t).getByRole('link', { name: 'P02' })).toHaveAttribute('href', '/participants/p2')
+    expect(within(t).getByRole('link', { name: 'T02' })).toHaveAttribute('href', '/participants/p2')
   })
 
   it('filters by code, pre-test status, condition and notes', async () => {
     const user = userEvent.setup()
     const t = await table()
-    await user.type(screen.getByLabelText('Participant code'), 'p0')
-    expect(codes(t)).toEqual(['P01', 'P02'])
+    await user.type(screen.getByLabelText('Participant code'), 't0')
+    expect(codes(t)).toEqual(['T01', 'T02'])
     await user.clear(screen.getByLabelText('Participant code'))
 
     await user.selectOptions(screen.getByLabelText('Pre-test'), 'In progress')
-    expect(codes(t)).toEqual(['P02'])
+    expect(codes(t)).toEqual(['T02'])
     await user.selectOptions(screen.getByLabelText('Pre-test'), 'Any status')
 
     await user.selectOptions(screen.getByLabelText('Has sessions in'), 'Static')
-    expect(codes(t)).toEqual(['P01', 'OBS_01'])
+    expect(codes(t)).toEqual(['T01', 'DEMO01'])
     await user.selectOptions(screen.getByLabelText('Has sessions in'), 'Any condition')
 
     await user.click(screen.getByLabelText('Only with notes for the researcher'))
-    expect(codes(t)).toEqual(['P01', 'P02'])
+    expect(codes(t)).toEqual(['T01', 'T02'])
   })
 
   it('summarises the pre-test status of everyone in the status bar', async () => {

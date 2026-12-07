@@ -5,7 +5,7 @@ import { json, mockApi } from '@/test/api'
 import { renderApp } from '@/test/render'
 
 const PID = 'p1'
-const participant = { id: PID, external_code: 'P07' }
+const participant = { id: PID, external_code: 'T07' }
 const state = (answered: number, next: string | null, extra = {}) => ({
   completed: next === null, completed_at: next === null ? '2026-10-18T05:07:00Z' : null, answered,
   next: next && { kanji_id: `ID_${next}`, kanji: next },
@@ -27,7 +27,7 @@ describe('pre-test, one kanji (V1.10)', () => {
     mockApi(routes(state(0, '月')))
     renderApp(`/pretest/${PID}`)
     expect(await screen.findByRole('img', { name: 'Kanji to answer' })).toHaveTextContent('月')
-    expect(screen.getByText('P07')).toBeInTheDocument()
+    expect(screen.getByText('T07')).toBeInTheDocument()
     expect(screen.getByText(/answered/).closest('[aria-live]')).toHaveTextContent('0 answered')
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()       // focus mode: no rail
     expect(document.body.textContent).not.toMatch(/substitute|火|車|Set [ABC]/i)

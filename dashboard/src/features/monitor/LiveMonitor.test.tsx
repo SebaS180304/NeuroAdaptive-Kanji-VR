@@ -8,7 +8,7 @@ const SID = 'b7d2e019-0000-0000-0000-000000000000'
 const snapshot = (over: object = {}) => ({
   generated_at: '2026-11-20T10:21:47+09:00',
   session: {
-    session_id: SID, external_code: 'P03', condition: 'MULTIMODAL_ADAPTIVE', set: 'B', visit: 2, status: 'IN_PROGRESS',
+    session_id: SID, external_code: 'T03', condition: 'MULTIMODAL_ADAPTIVE', set: 'B', visit: 2, status: 'IN_PROGRESS',
     stage: 'S7_EXPERIMENTAL_RETRIEVAL', stage_entered_ms: 1_200_000, elapsed_ms: 1_307_000,
   },
   sync: { clear_taps: 5, taps: 5, offset_ms: 14.4, robust_spread_ms: 17.8 },
@@ -48,7 +48,7 @@ describe('V1.13 live session monitor (M1c)', () => {
     expect(screen.getByText('Read only. Nothing on this screen changes the session.')).toBeInTheDocument()
     const top = screen.getByRole('banner')
     expect(within(top).getByText('b7d2e019')).toBeInTheDocument()
-    expect(within(top).getByText('P03')).toBeInTheDocument()
+    expect(within(top).getByText('T03')).toBeInTheDocument()
     expect(within(top).getByText('21:47')).toBeInTheDocument()   // 1 307 000 ms
 
     const sync = screen.getByRole('region', { name: 'Sync' })

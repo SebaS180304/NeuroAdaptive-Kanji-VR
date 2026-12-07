@@ -28,7 +28,7 @@ const ISSUES: Quality = {
     : c),
   open_errors: [...Array.from({ length: 60 }, (_, i) => err(i + 1, 'UNKNOWN_ENUM')), err(61, 'NEW_CODE')],
   not_projected: [
-    { session_id: 'bbbbbbbb-0000-0000-0000-000000000002', participant_id: 'p1', external_code: 'OBS_01',
+    { session_id: 'bbbbbbbb-0000-0000-0000-000000000002', participant_id: 'p1', external_code: 'DEMO01',
       created_at: '2026-09-15T05:00:00Z', projection_status: 'NO_DATA' },
   ],
 }
@@ -93,7 +93,7 @@ describe('data quality (V1.7)', () => {
     const t = await screen.findByRole('table', { name: 'Sessions not projected' })
     const row = within(t).getAllByRole('row')[1]!
     expect(row).toHaveTextContent('No events recorded')
-    expect(within(row).getByRole('link', { name: 'OBS_01' })).toHaveAttribute('href', '/participants/p1')
+    expect(within(row).getByRole('link', { name: 'DEMO01' })).toHaveAttribute('href', '/participants/p1')
     expect(within(row).getByTitle('No reason recorded')).toHaveTextContent('—')
   })
 })
