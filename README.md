@@ -108,7 +108,8 @@ All 18 visits with the cap were valid. In every multimodal session the EEG count
 the decision windows (100 % in five of six), above the pre-registered 60 %. Accuracy was high in all
 three conditions (immediate post-test 91–94 %), a ceiling effect that leaves little room for the
 adaptation to act. The pilot was designed to test feasibility, not to show a learning effect.
-Results, including the final evaluation and the statistical analysis, are in
+All six participants learned the kanji well above chance (final evaluation, blind-scored), while no
+difference between conditions could be detected with six people. Details in
 [Pilot results](docs/results.md).
 
 ## Repository layout

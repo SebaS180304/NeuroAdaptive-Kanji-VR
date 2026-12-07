@@ -32,7 +32,7 @@ learning effect, and six participants cannot show one.
 | V3 | yes | from the Latin square | block R on V2's set, full session (no tutorial) |
 | V4 | no | — | block R on V3's set, final evaluation of all 15 kanji |
 
-Visits are two to four days apart; V4 comes one to two days after V3. The real intervals are recorded
+Visits are two to four days apart; V4 came one to four days after V3. The real intervals are recorded
 and reported.
 
 ## Stages of a session
@@ -98,7 +98,7 @@ supervisor before any visit 4.
 | Sessions stopped for cybersickness | reported |
 
 The analysis of the learning measures was planned, frozen and declared before any final-evaluation
-answer was seen; see [Pilot results](results.md#planned-analysis).
+answer was seen; see [Pilot results](results.md#statistical-analysis).
 
 ## Ethics and data handling
 
