@@ -221,7 +221,6 @@ From the repo root (PowerShell), once:
 ```powershell
 docker compose exec backend alembic upgrade head
 Get-Content database\seed_kanji_items.sql | docker compose exec -T db psql -U neuroadaptive -d neuroadaptive_vr
-Get-Content database\backfill_projection.sql | docker compose exec -T db psql -U neuroadaptive -d neuroadaptive_vr
 Get-Content database\verify_projection.sql | docker compose exec -T db psql -U neuroadaptive -d neuroadaptive_vr
 docker compose exec backend pytest
 ```
@@ -229,9 +228,6 @@ docker compose exec backend pytest
 - `seed_kanji_items.sql` is generated (`python tools/kanji_seed_sql.py`, and
   again by every `kanji_metrics.py --export`). Re-apply it whenever
   `kanji_content.json` changes; it is an idempotent upsert.
-- `backfill_projection.sql` projects the M2 evidence sessions and every
-  session since 28 Sep; edit its `targets` view for others. Re-running it
-  rebuilds the same rows.
 - `verify_projection.sql`: any row in its checks 2-4 is a discrepancy.
 - Per trial, with the observation window (default 3):
   `SELECT * FROM trial_timeline('<session uuid>');`
